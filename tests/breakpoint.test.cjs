@@ -9,6 +9,14 @@ require('../src/metrics.js');
 const { analyze } = globalThis.TradeBreakpoint;
 const rows = (...amounts) => amounts.map(net => ({ net, fee: 0 }));
 
+test('concentration divides by winning amounts only, even if the entire sample lost money', () => {
+  const sample=analyze(rows(2,8,-15,0));
+  assert.equal(sample.share(1),.8);
+  assert.equal(sample.share(2),1);
+  assert.equal(sample.share(0),0);
+  assert.equal(analyze(rows(-1,0)).share(0),null);
+});
+
 test('the demo crosses at 26, with the legacy top-five result preserved', () => {
   const { trades } = globalThis.TradeCSV.parse(globalThis.TradeDemo);
   const baseline = analyze(trades);

@@ -1,0 +1,45 @@
+.report-fields {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.report-fields .field {margin-bottom:0;min-width:0}
+.report-fields+.field {margin-top:12px}
+#report-id {max-width:min(234px,76vw);text-overflow:ellipsis}
+#modal:has(#file) {max-height:94dvh}
+#modal:has(#file) .drop {padding:18px 8px}
+.header {gap:clamp(14px,2.9vw,46px)}
+.header nav {gap:clamp(12px,1.65vw,25px)}
+.header nav button {font-size:13px;white-space:nowrap}
+.header .actions {flex:none;gap:16px}
+.header nav button[aria-current] {color:var(--purple)}
+@media (min-width:961px) and (max-width:1230px) {
+  .header {gap:20px}
+  .header nav button svg {display:none}
+  .header .actions {gap:12px}
+  .header .github {padding-left:12px}
+  .header nav {gap:16px}
+}
+@media (max-width:960px) {
+  .header {gap:0}
+  .header nav {gap:22px}
+}
+@media (max-width:740px) {
+  .header nav button svg {display:none}
+  .header nav {gap:10px;justify-content:space-between}
+  .header .actions {gap:11px}
+}
+@media (max-width:485px) {
+  .header nav {display:grid;height:auto;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px 0}
+  .header nav button {height:32px;font-size:12px;gap:5px}
+  .header nav button[aria-current] {background:#eeebff;border-radius:8px}
+  .header nav button[aria-current]::after {display:none}
+  .header nav button svg {display:block;width:14px}
+}
+@media (max-width:365px) {
+  .header nav button svg {display:none}
+  .header nav {gap:1px}
+  .report-fields {gap:7px}
+}
+@media print {
+  .header {height:40px;gap:0}
+  .header nav,.header .actions {display:none!important}
+  #reset {display:none}
+  #report-id {max-width:270px}
+}

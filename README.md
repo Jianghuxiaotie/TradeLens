@@ -14,6 +14,7 @@ Drag the chart to compare the two outcomes. Double the trading fees and the brea
 
 - **Largest first** removes the biggest net wins in descending order. Every fee change recalculates each trade and its rank. Removing a trade removes its costs too.
 - **Random winners** is the exact average across all equally likely sets of the same size, sampled without replacement from profitable trades only. Subtract the number missed times the average win from the total P&L. Both scenarios keep every loss and flat trade.
+- **Share of winning P&L** divides the selected wins by the sum of all positive trades after costs. In the demo, the top 26 account for just **36.96%** of winning P&L, yet removing them wipes out the entire net profit.
 - **Share card** saves a PNG locally for profitable samples. [Preview a synthetic card](docs/card-en.png). It contains counts, relative results, a fee setting and the concentration curve. It omits symbols, dates, amounts, and the file name. Review it before sharing. A normal PDF includes trade details.
 
 This measures historical concentration. It cannot establish whether a strategy is overfit, profitable in the future, or dependent on skill. The remaining trades stay fixed. There is no simulated reinvestment.
@@ -24,6 +25,26 @@ Analyze **Binance, OKX and Bybit** USDT perpetuals in your browser. Import a sup
 
 [![TradeLens dashboard showing the synthetic trading report](docs/overview-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en)
 
+### [How much does the order of losses matter?](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=stress)
+
+Open the synthetic report and switch **Path method** from **Block bootstrap** to **Shuffle order**. Across 10,000 paths, the 95th percentile of maximum drawdown changes from **13.16%** to **10.78%**. Select **Loss streak** or **Ending P&L** to inspect the other distributions.
+
+[![Monte Carlo paths, drawdown percentiles, balance thresholds and a mean test](docs/stress-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=stress)
+
+### [Which days drove the result?](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=calendar)
+
+Select a day on the annual heatmap to see its month, net P&L, costs and trades. The calendar groups closes by UTC date. A flat day and a day without a close have different colors.
+
+[![Annual P&L heatmap, monthly calendar and daily closes](docs/calendar-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=calendar)
+
+### [Compare accounts and strategies](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=compare)
+
+Import one report at a time with its own starting balance and optional account and strategy labels. The first import replaces the three synthetic examples. Use **Add report** for the next file, filter by label, then select **Common dates** to align the reports.
+
+Each return starts at 0% using the balance immediately before the shared UTC dates. The chart uses daily closing balances. Drawdown uses every closed trade, including intraday closes. Reports stay separate. Check that each includes comparable fees and funding.
+
+[![Comparison of three synthetic reports with different balances and trade outcomes](docs/compare-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=compare)
+
 ## Run it locally
 
 1. [Download the ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip), extract it, and open `index.html` in a modern browser. Keep the folders together.
@@ -32,7 +53,7 @@ Analyze **Binance, OKX and Bybit** USDT perpetuals in your browser. Import a sup
 
 Prefer a local server? Run `python -m http.server 8080 --bind 127.0.0.1` from the project directory and open [localhost:8080](http://127.0.0.1:8080/).
 
-**Privacy.** TradeLens reads the CSV in your browser and never uploads it. The hosted demo makes ordinary page requests to GitHub Pages. For a fully offline session, use the extracted files. A saved PDF can contain your trading data.
+**Privacy.** TradeLens reads each CSV locally and never uploads it. Refresh or select **Clear & reset** to discard all imported reports and labels. The hosted demo makes ordinary page requests to GitHub Pages. For a fully offline session, use the extracted files. A saved PDF can include labels, amounts and trade details.
 
 ## Import an exchange export
 
@@ -72,9 +93,17 @@ Use a UTF-8 file up to 10 MiB, comma separators and plain decimal numbers. All c
 - **Drawdown** measures decline from the highest realized balance so far, starting with the opening balance. Losses while positions are open can be larger.
 - **Dates** use UTC and count back from the last close in the file. The selected period starts with the balance after earlier trades. Deposits and withdrawals are excluded.
 - **Fees doubled** subtracts one more copy of the recorded fees while leaving all other cash flows unchanged.
-- **Stress tests** remove up to five winning trades while holding the others fixed, or shuffle the same cash outcomes in a repeatable order. Shuffling changes drawdowns but preserves final P&L. It ignores position resizing and liquidation. The results describe this sample and cannot forecast future losses.
+- **Without the top 5 winners** removes up to five of the largest net wins while holding all other trades fixed.
 
 **Export PDF** opens the print dialog for the current view. The overview includes the five most recent trades. Trade history prints the current page of results.
+
+### How the stress test works
+
+- **Paths.** Shuffling uses every trade once and preserves total P&L at a given scale. The [circular block bootstrap](https://bashtage.github.io/arch/bootstrap/timeseries-bootstraps.html) draws consecutive groups with replacement, wrapping at the end. It keeps some local dependence and allows total P&L to vary. The default block has five trades. Check how the results change with block size.
+- **Reproducibility.** The default is 10,000 paths with seed 42. The chart draws up to 32 paths. All paths count toward the statistics. Large files reduce the path count to fit 20 million simulated trade steps. The screen shows the actual count.
+- **Position scale.** Each multiplier scales the recorded net cash P&L along the same paths. The table counts paths that touch the selected fraction of the starting balance or reach zero. Paths continue past zero, so drawdown can exceed 100%. The model omits compounding, open losses, margin and liquidation rules. These frequencies describe the simulation only.
+- **Mean test.** A separate one-sided test asks whether the original mean net P&L per trade exceeds zero. It [centers the sample at zero](https://people.duke.edu/~hammill/phs701/ims-05-infer/ims-05-lesson-06/) and resamples circular blocks even in shuffle mode. The approximate p-value is `(1 + draws at or above the observed mean) / (1 + draws)`. It assumes a stable process with short-range dependence and makes no correction for testing many strategies. [A p-value cannot tell you the probability that profits came from luck.](https://www.uab.edu/ccts/images/kaizen/r2t/2025/Review%2016-20_ASA%20Statement%20on%20Pvalues.pdf#page=4)
+- **Reporting limits.** TradeLens withholds the p-value below 30 trades, five full blocks or 199 draws, or when there is no variation. These cutoffs do not guarantee a reliable estimate.
 
 ## Development
 

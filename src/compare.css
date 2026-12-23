@@ -1,0 +1,68 @@
+.cmp .cmp-controls,.cmp .cmp-controls>div,.cmp .cmp-series,.cmp .cmp-series>div {
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.cmp .cmp-controls {justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:17px;margin-bottom:19px}
+.cmp .cmp-controls>div {min-width:0;max-width:100%}
+.cmp .select,.cmp .select select {max-width:100%;min-width:0}
+.cmp .select select {height:37px;font-size:13px;text-overflow:ellipsis;max-width:min(220px,68vw)}
+.cmp .cmp-view>small {margin-top:4px;display:block}
+.cmp .cmp-series {gap:12px 26px;margin-top:19px;color:#465472;font-size:13px}
+.cmp .cmp-series>div {gap:7px;max-width:100%}
+.cmp bdi {overflow-wrap:anywhere;white-space:normal}
+.cmp .cmp-series b {color:var(--ink);font-weight:610}
+.cmp i {display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.cmp .cmp-plot {padding-top:35px}
+.cmp .cmp-chart {height:282px;margin:0 10px 33px 61px;position:relative;touch-action:pan-y;cursor:crosshair}
+.cmp .cmp-chart svg {position:absolute;inset:0;overflow:visible}
+.cmp .cmp-tick,.cmp .cmp-date {position:absolute;color:var(--muted);font-size:11px}
+.cmp .cmp-tick {width:100%;border-top:1px dashed #e4e7f0}
+.cmp .cmp-zero {border-top:1px solid #b5bbd1}
+.cmp .cmp-tick span {position:absolute;right:calc(100% + 9px);white-space:nowrap;transform:translateY(-50%)}
+.cmp .cmp-date {top:calc(100% + 13px);transform:translateX(-50%);white-space:nowrap}
+.cmp .cmp-first {transform:none}
+.cmp .cmp-last {transform:translateX(-100%)}
+.cmp .cmp-cursor {position:absolute;top:0;bottom:0;border-left:1px dashed #7d85aa;pointer-events:none}
+.cmp .cmp-cursor strong {position:absolute;top:-26px;font-weight:520;font-size:11px;white-space:nowrap;background:#242d4d;color:white;padding:3px 8px;border-radius:6px}
+.cmp .cmp-note {font-size:13px;line-height:1.7;color:#56617a;padding-top:8px}
+.cmp .table-panel {margin-top:var(--gap)}
+.cmp .cmp-results td,.cmp .cmp-results th {padding:13px 12px;text-align:right}
+.cmp .cmp-results :is(th,td):nth-child(-n+2) {text-align:left;max-width:220px}
+.cmp .cmp-results :is(th,td):first-child {padding-left:var(--pad)}
+.cmp .cmp-results :is(th,td):last-child {padding-right:var(--pad)}
+.cmp .cmp-results b {font-weight:610}
+.cmp .cmp-results td:first-child b {display:flex;align-items:center;gap:8px}
+.cmp .cmp-results td small {display:block;margin-top:3px;font-size:11px}
+.cmp .cmp-results th button {gap:4px}
+.cmp .cmp-results th button span {opacity:.68}
+.cmp .cmp-results th:not([aria-sort="none"]):has(button) {color:var(--purple)}
+.cmp .cmp-remove {margin-left:10px;vertical-align:middle;color:#8790a4;width:26px;height:26px;border-radius:7px}
+.cmp .cmp-remove:hover:not(:disabled) {color:var(--red);background:#ffedf1}
+@media screen and (max-width:1010px) {
+  .cmp .cmp-results :is(th,td):first-child {position:sticky;left:0;z-index:1;background:white;box-shadow:1px 0 var(--border);min-width:112px;max-width:118px;padding-inline:10px}
+  .cmp .cmp-results th:first-child {background:#fafbfe}
+  .cmp .cmp-results td:first-child small {white-space:normal}
+}
+@media(max-width:760px) {
+  .cmp .cmp-chart {height:215px;margin-left:51px;margin-right:5px}
+  .cmp .cmp-date:not(.cmp-first,.cmp-last) {display:none}
+  .cmp .cmp-series {font-size:12px;gap:9px}
+  .cmp .cmp-series>div {width:100%;flex-wrap:nowrap}
+  .cmp .cmp-series b {margin-left:auto}
+  .cmp .cmp-note {font-size:12px}
+  .cmp .cmp-view small {font-size:11px}
+  .cmp .cmp-tick,.cmp .cmp-date {font-size:10px}
+}
+@media(max-width:510px) {
+  .cmp .cmp-controls>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .cmp .cmp-controls .select select {width:100%;max-width:100%;font-size:12px;padding-left:8px}
+  .cmp .cmp-controls .link {justify-self:start}
+  .cmp .cmp-controls .btn {width:100%}
+}
+@media print {
+  .cmp .cmp-controls>.btn,.cmp .cmp-controls .link,.cmp .cmp-results :is(th,td):last-child,.cmp .cmp-cursor {display:none}
+  .cmp .cmp-chart {height:208px}
+  .cmp .cmp-results :is(th,td),.cmp .cmp-results :is(th,td):first-child {padding:7px 4px;font-size:10px}
+  .cmp .cmp-results td small {font-size:9px;white-space:normal}
+  .cmp .cmp-results th button span {display:none}
+  .cmp .cmp-results :is(th,td):nth-child(-n+2) {max-width:100px}
+}

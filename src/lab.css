@@ -48,6 +48,18 @@
 .compare .random span:before {background:#26b590}
 .compare b {font-weight:645;font-size:16px;overflow-wrap:anywhere;text-align:right;letter-spacing:-.4px}
 .lab-ledger {padding:0;overflow:hidden}
+.lab-shares {display:flex;align-items:center;gap:20px;margin-bottom:var(--gap);padding-block:16px;flex-wrap:wrap}
+.lab-shares h2 {margin-bottom:4px}
+#concentration {display:flex;flex:1;gap:10px;flex-wrap:wrap}
+#concentration button {display:flex;position:relative;flex-direction:column;flex:1;min-width:98px;gap:2px;padding:7px 12px;
+  border:1px solid var(--border);border-radius:9px;background:#f7f8fc;overflow:hidden}
+#concentration button[aria-pressed="true"] {background:#f3f0ff;border-color:#bdb0ff;color:#5135c2}
+#concentration span {font-size:12px}
+#concentration i {position:absolute;left:0;bottom:0;height:3px;background:var(--purple)}
+@media(max-width:850px) {
+  #concentration {flex-basis:100%}
+  .lab-shares {gap:10px}
+}
 .lab-ledger .panel-title {padding:20px var(--pad);flex-wrap:wrap}
 .lab-tools {display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap}
 .at-cut td {background:#fff5e9;color:#804515;font-weight:600}
@@ -111,9 +123,18 @@
   .lab-key {gap:7px;font-size:9px}
 }
 @media print {
+  .lab-shares {padding:7px;gap:6px}
+  .lab-shares h2 {font-size:12px}
+  .lab-shares small {display:none}
+  #concentration {flex-basis:auto;gap:4px}
+  #concentration button {padding:3px;min-width:55px;font-size:11px}
   .lab-invite,#share-card,#scale,#reset-lab,.lab-buttons,.lab-notes,.lab-section input {display:none!important}
   .lab-grid {grid-template-columns:1fr}
-  .lab-hero {break-inside:avoid}
+  .lab-hero {break-inside:avoid;padding:14px 20px}
+  #lab-result {margin:8px 0 12px}
+  #lab-result h2 {font-size:21px}
+  .lab-hero .chart-caption,.lab-controls .panel-title,#locate {display:none}
+  #omitted .pagination {padding:5px 10px}
   .lab-controls {display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
   .lab-controls .panel-title,.compare {grid-column:1/-1}
   .lab-label {margin-top:4px}
@@ -122,5 +143,5 @@
   .compare>div+div {margin-top:4px}
   #omitted th,#omitted td {padding:5px 6px}
   .lab-ledger .panel-title {padding:8px 12px}
-  #cliff-chart {min-height:170px}
+  #cliff-chart {min-height:165px;margin:10px 0 4px}
 }

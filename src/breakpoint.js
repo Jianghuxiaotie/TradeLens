@@ -66,10 +66,16 @@
       return { remaining, randomMean, removed: money(prefix[k]) };
     }
 
+    // Use the sum of winning outcomes. Total net P&L can be zero or negative.
+    function share(k) {
+      const { removed } = at(k);
+      return winners ? removed / money(prefix[winners]) : null;
+    }
+
     const original = total + fees * increase;
     const feeTotal = money(fees * base);
     const feeLimit = original > 0n && fees > 0n ? 1 + money(original) / feeTotal : null;
-    return { total: money(total), feeTotal, feeLimit, winners, threshold, at, order };
+    return { total: money(total), feeTotal, feeLimit, winners, threshold, at, share, order };
   }
 
   globalThis.TradeBreakpoint = { analyze };

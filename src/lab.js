@@ -194,6 +194,11 @@
         <div class="compare" aria-live="polite" id="lab-compare"></div>
       </section>
     </div>
+    <section class="panel lab-shares">
+      <div><h2>${t('Share of winning P&L','大额盈利贡献')}</h2>
+        <small>${t('Share of all positive trades by value. Pick a group to see the effect.','占全部盈利交易金额的比例，点击查看移除后的结果。')}</small></div>
+      <div id="concentration"></div>
+    </section>
     <section class="panel lab-ledger">
       <div class="panel-title"><h2 id="omitted-title"></h2><div class="lab-tools"><span id="omitted-sum"></span>
         <button class="link" id="locate">${t('Find the breakpoint trade','定位临界交易')}${icon('right',16)}</button></div></div>
@@ -285,6 +290,12 @@
       part('lab-compare').innerHTML = row(t('All trades kept','保留全部交易'),total)+
         row(t('Miss top '+k,'错过前 '+k+' 笔'),remaining,'largest')+
         row(t('Random '+k+' · mean','随机错过 '+k+' 笔均值'),randomMean,'random');
+      const groups = [...new Set([1,5,Math.ceil(winners*.1),k].filter(i=>i>0 && i<=winners))].sort((a,b)=>a-b);
+      part('concentration').innerHTML = groups.length ? groups.map(i=>{
+        const share=(100*model.share(i)).toFixed(2)+'%';
+        return `<button aria-pressed="${i===k}" data-rank="${i}"><span>${t('Top '+i,'前 '+i+' 笔')}</span>
+          <b>${share}</b><i style="width:${share}"></i></button>`;
+      }).join('') : `<small>${t('No winners','无盈利交易')}</small>`;
       start=0;
       ledger(k);
       draw();
@@ -295,6 +306,13 @@
       chosen=value;
       update();
     }
+    part('concentration').onclick=e=>{
+      const item=e.target.closest('[data-rank]');
+      if(!item) return;
+      const rank=Number(item.dataset.rank);
+      pick(rank);
+      part('concentration').querySelector('[data-rank="'+rank+'"]')?.focus({preventScroll:true});
+    };
     part('jump').onclick=()=>{expanded=false;chosen=null;update();};
     part('locate').onclick=()=>{
       if ((chosen??model.threshold)<model.threshold) pick(null);

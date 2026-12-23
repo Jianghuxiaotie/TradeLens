@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  if (typeof module === 'object' && module.exports) require('./simulation.js');
+
   function checkInitial(initial) {
     if (!Number.isFinite(initial) || initial <= 0) {
       throw new RangeError('Initial balance must be positive and finite.');
@@ -62,48 +64,18 @@
     };
   }
 
-  // xorshift32 has an absorbing zero state.
-  function generator(seed) {
-    let state = (seed >>> 0) || 0x9e3779b9;
-    return () => {
-      state ^= state << 13;
-      state ^= state >>> 17;
-      state ^= state << 5;
-      return (state >>> 0) / 4294967296;
-    };
-  }
-
+  // Keep the original summary API and its work budget for existing callers.
   function monteCarlo(trades, initial, runs = 1000, seed = 42) {
     checkInitial(initial);
     if (!Number.isSafeInteger(runs) || runs <= 0) {
       throw new RangeError('Runs must be a positive integer.');
     }
     if (!trades.length) return { p50: null, p95: null, worst: null, runs: 0 };
-    // Bound synchronous work in the browser on large imports.
-    runs = Math.min(runs, Math.max(1, Math.floor(5_000_000 / trades.length)));
-    const amounts = trades.map(t => t.net);
-    const random = generator(seed);
-    const depths = [];
-    for (let run = 0; run < runs; run++) {
-      for (let i = amounts.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        const tmp = amounts[i];
-        amounts[i] = amounts[j];
-        amounts[j] = tmp;
-      }
-      // Fixed cash P&L, no resizing or liquidation. A loss can exceed equity.
-      let net = 0, peak = initial, depth = 0;
-      for (const amount of amounts) {
-        net += amount;
-        const balance = initial + net;
-        peak = Math.max(peak, balance);
-        depth = Math.max(depth, (peak - balance) / peak);
-      }
-      depths.push(depth);
-    }
-    depths.sort((a, b) => a - b);
-    const percentile = p => depths[Math.ceil(runs * p) - 1];
-    return { p50: percentile(0.50), p95: percentile(0.95), worst: depths[runs - 1], runs };
+    const requested = Math.min(runs, Math.max(1, Math.floor(5_000_000 / trades.length)));
+    const { drawdown, runs: actual } = globalThis.TradeSimulation.run(trades, initial, {
+      runs: requested, seed, method: 'shuffle'
+    });
+    return { p50: drawdown.p50, p95: drawdown.p95, worst: drawdown.worst, runs: actual };
   }
 
   globalThis.TradeMetrics = { summarize, monteCarlo };

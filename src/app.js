@@ -6,10 +6,13 @@
   const query = new URLSearchParams(location.search);
   let zh = query.has('lang') ? query.get('lang') === 'zh' : navigator.language.startsWith('zh');
   const t = (en, cn) => zh ? cn : en;
-  let source = demo, initial = 25000, page = query.get('view') === 'lab' ? 'lab' : 'overview', days = 0, dd = false, group = 'symbol';
+  const reports = globalThis.TradeReports.create(demo);
+  const views = ['overview','lab','calendar','stress','compare','trades'];
+  let page = views.includes(query.get('view')) ? query.get('view') : 'overview';
+  let source = reports.active.data, initial = reports.active.initial, days = 0, dd = false, group = 'symbol';
   const lab = globalThis.TradeLab;
-  let drawLab;
-  let search = '', side = '', offset = 0, runs = 1000;
+  let drawPage;
+  let search = '', side = '', offset = 0;
   let trades, stats, opening;
   const amount = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const decimal = v => v === null ? '—' : amount.format(v);
@@ -36,7 +39,8 @@
   const options = (values, value) => values.map(([k,label]) => `<option value="${k}" ${value===k?'selected':''}>${label}</option>`).join('');
   const select = (id, values, value, label) => `<label class="select"><select aria-label="${label}" id="${id}">${options(values,value)}</select>${icon('down',14)}</label>`;
   function header() {
-    const pages = [['overview',t('Overview','总览')],['lab',t('Breakpoint','盈利临界点')],['trades',t('Trades','交易明细')],['stress',t('Stress test','压力测试')]];
+    const pages = [['overview',t('Overview','总览')],['lab',t('Breakpoint','盈利临界点')],['calendar',t('Calendar','日历')],
+      ['stress',t('Stress test','压力测试')],['compare',t('Compare','对比')],['trades',t('Trades','明细')]];
     const upload = t('Import CSV','导入 CSV');
     $('header').querySelector('nav').innerHTML = pages.map(([id,label]) =>
       `<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id,17)}${label}</button>`).join('');
@@ -52,16 +56,21 @@
     const first = trades[0].time, last = trades.at(-1).time;
     const label = shortDate(first, date(first).slice(0,4) !== date(last).slice(0,4) || zh) + ' – ' + shortDate(last, true);
     const range = t('Date range','日期范围');
-    const titles = {overview:t('Performance overview','交易表现总览'),lab:t('Profit breakpoint','盈利临界点'),trades:t('Trade history','交易明细'),stress:t('Stress test','压力测试')};
+    const titles = {overview:t('Performance overview','交易表现总览'),lab:t('Profit breakpoint','盈利临界点'),trades:t('Trade history','交易明细'),
+      calendar:t('Trading calendar','盈亏日历'),stress:t('Stress test','压力测试'),compare:t('Compare reports','账户与策略对比')};
+    const {active} = reports;
+    const list = reports.list();
+    const picker = page==='compare' || (active.demo && active.id===0) ? '' :
+      select('report-id',list.map(r=>[r.id,escapeHTML(r.account+' · '+r.strategy)]),active.id,t('Active report','当前报告'));
     return `<div class="heading"><div class="heading-main"><h1>${titles[page]}</h1>
-      ${source === demo ? `<span class="pill">${dot('#7458ec')}${t('Demo data','模拟数据')}</span>` :
-        `<button class="pill local" id="reset">${icon('refresh',13)}${t('Reset to demo','恢复演示')}</button>`}</div>
+      ${active.demo ? `<span class="pill">${dot('#7458ec')}${t('Demo data','模拟数据')}</span>` :
+        `<button class="pill local" id="reset">${icon('refresh',13)}${t('Clear & reset','清空并恢复演示')}</button>`}${picker}</div>
       <div class="controls">
-        <label class="btn range">${icon('date',16)}${label}${icon('down',15)}
+        ${page==='compare'?'':`<label class="btn range">${icon('date',16)}${label}${icon('down',15)}
           <select id="range" aria-label="${range}">${options([[0,t('All dates','全部日期')],[180,t('Last 180 days','最近 180 天')],[90,t('Last 90 days','最近 90 天')],[30,t('Last 30 days','最近 30 天')],[7,t('Last 7 days','最近 7 天')]],days)}</select>
-        </label>
+        </label>`}
         <button class="btn" id="export">${icon('download',16)}${t('Export PDF','导出 PDF')}</button>
-      </div></div>${importSummary(source)}`;
+      </div></div>${page==='compare'?'':importSummary(source)}`;
   }
 
   function importSummary(data) {
@@ -167,20 +176,7 @@
       `<p class="empty">${t('No matching trades. Try a different symbol or side.','找不到匹配的交易，请更换交易对或方向。')}</p>`;
   }
   function stress() {
-    const sim = opening > 0 ? TradeMetrics.monteCarlo(trades,opening,runs) : null;
-    const levels = sim ? [[t('Observed','实际顺序'),stats.maxDrawdown], [t('Median','中位数'),sim.p50],[t('95th percentile','第 95 百分位'),sim.p95],[t('Worst shuffle','最差模拟'),sim.worst]] : [];
-    const ceiling = Math.max(...levels.map(e=>e[1])) || 1;
-    return `<div class="grid stress">
-      <section class="panel">
-        <div class="panel-title"><h2>${t('How deep could a drawdown get?','改变交易顺序，回撤有多深？')}</h2>
-        ${select('runs',[100,1000,5000].map(n=>[n,n.toLocaleString('en-US')+t(' runs',' 次')]),runs,t('Requested shuffles','模拟次数'))}</div>
-        ${sim ? `<p>${t('Maximum realized drawdown across '+sim.runs.toLocaleString('en-US')+' random orderings of the same '+trades.length+' trades.',
-          '将同一组 '+trades.length+' 笔交易随机重排 '+sim.runs.toLocaleString('en-US')+' 次，比较平仓余额的最大回撤。')}</p>
-        <div class="depths">${levels.map(([label,v])=>`<div><span>${label}</span><div><i style="width:${100*v/ceiling}%"></i></div><b>${pct(v)}</b></div>`).join('')}</div>` :
-        `<p>${t('Select a range with a positive starting balance.','请选择期初余额大于零的日期范围。')}</p>`}
-        <p>${t('This test shuffles cash outcomes with a repeatable seed. Position sizes and final P&L stay fixed. It ignores liquidation and open losses. These results describe this sample only.',
-        '模拟以固定随机种子重排各笔净盈亏，保持仓位和最终净盈亏不变。不考虑强平或浮动亏损，不能用来预测未来概率。')}</p>
-      </section>
+    return `<div id="risk"></div><div class="grid stress">
       <section class="panel">
         <h2>${t('Without the top 5 winners','剔除盈利最高的 5 笔')}</h2>
         <div class="big ${tone(stats.withoutTop5)}">${signed(stats.withoutTop5)}</div>
@@ -211,6 +207,10 @@
     $('modal').innerHTML = `<div class="panel-title"><h2 id="modalTitle">${t('Import CSV','导入 CSV')}</h2>
       <button id="close" aria-label="${t('Close','关闭')}">${icon('close',21)}</button></div>
       <p>${icon('lock',15)} ${t('Your file stays in this browser. Refresh to clear it.','文件仅在本地浏览器中读取，刷新即可清除。')}</p>
+      <div class="report-fields">
+        <label class="field">${t('Account label','账户别名')}<input id="account-label" autocomplete="off" maxlength="32" placeholder="${t('Optional','选填')}"></label>
+        <label class="field">${t('Strategy label','策略别名')}<input id="strategy-label" autocomplete="off" maxlength="32" placeholder="${t('Optional','选填')}"></label>
+      </div>
       <label class="field">${t('Starting balance (USD or USDT)','期初余额（USD 或 USDT）')}
         <input type="number" id="initial" value="${initial}" min="0.00000001" max="1000000000000" step="any" required>
       </label>
@@ -274,8 +274,9 @@
     box.onclose = () => { if (!box.open) box.replaceChildren(); };
     analyze.onclick = () => {
       if (!selected || !balance.reportValidity()) return;
+      reports.add(selected,Number(balance.value),$('account-label').value,$('strategy-label').value);
       box.close();
-      load(selected,Number(balance.value));
+      load();
       notify(t(selected.trades.length+' closed trades · '+selected.duplicates+' duplicates skipped',
         selected.trades.length+' 笔已平仓交易 · 跳过 '+selected.duplicates+' 条重复记录'));
     };
@@ -289,12 +290,12 @@
     $('notice').hidden = false;
     timeout = setTimeout(() => $('notice').hidden = true,3800);
   }
-  function load(data, start) {
-    source = data;
-    initial = start;
+  function load() {
+    source = reports.active.data;
+    initial = reports.active.initial;
     days = offset = 0;
     search = side = '';
-    if (page !== 'lab') page = 'overview';
+    if (page === 'trades') page = 'overview';
     lab.reset();
     group = 'symbol';
     dd = false;
@@ -315,7 +316,7 @@
     return v.toLocaleString('en-US',{maximumFractionDigits:places,notation:Math.abs(v)>=1e6?'compact':'standard'});
   }
   function draw(event) {
-    if (page === 'lab') return drawLab?.();
+    if (drawPage) return drawPage();
     if (page !== 'overview') return;
     const fmt = {
       tooltip, hide, signed, print: event?.type === 'beforeprint',
@@ -339,16 +340,15 @@
     if (lastRange?.source === source && lastRange.days === days && lastRange.initial === initial) return;
     const end = source.trades.at(-1).time;
     const cutoff = days ? (Math.floor(end/day)+1-days) * day : -Infinity;
-    const start = source.trades.findIndex(trade=>trade.time >= cutoff);
+    let start = source.trades.findIndex(trade=>trade.time >= cutoff);
     opening = initial;
     for (let i=0;i<start;i++) opening += source.trades[i].net;
-    trades = source.trades.slice(start);
     if (opening <= 0 && days) {
-      days = 0;
+      start = days = 0;
+      opening = initial;
       notify(t('Nonpositive starting balance in this range. Showing all dates.','该区间期初余额不为正，已显示全部日期。'));
-      calculate();
-      return;
     }
+    trades = source.trades.slice(start);
     stats = TradeMetrics.summarize(trades,opening);
     lastRange = {source, days, initial};
   }
@@ -358,9 +358,18 @@
     document.title = t('TradeLens · Trading analytics','TradeLens · 交易分析');
     header();
     calculate();
-    $('report').innerHTML = title() + (page==='lab' ? '<div id="lab"></div>' : page==='overview' ? overview() : page==='trades' ? history() : stress());
-    drawLab = page === 'lab' ? lab.mount($('lab'),{trades, demo:source===demo, netOnly:source.netOnly,
-      beforeFunding:source.fundingMissing, zh, t, signed, full, sideName, icon, modal:$('modal')}) : null;
+    $('report').innerHTML = title() + (page==='overview' ? overview() : page==='trades' ? history() :
+      page==='stress' ? stress() : `<div id="${page}"></div>`);
+    const formatters = {t,zh,icon,signed,full};
+    const report = {...formatters,trades,beforeFunding:source.fundingMissing,netOnly:source.netOnly};
+    drawPage = page === 'lab' ? lab.mount($('lab'),{...report,demo:reports.active.demo,sideName,modal:$('modal')}) : null;
+    if (page==='calendar') globalThis.TradeCalendar.mount($('calendar'),report);
+    if (page==='compare') globalThis.TradeCompare.mount($('compare'),{
+      ...formatters,datasets:reports.list(),activeId:reports.active.id,onAdd:importDialog,
+      onActivate(id) { reports.activate(id); page='overview'; load(); },
+      onRemove(id) { reports.remove(id); load(); }
+    });
+    if (page==='stress') drawPage=globalThis.TradeRisk.mount($('risk'),{...report,opening});
     if (page === 'trades') results();
     draw();
   }
@@ -380,7 +389,7 @@
       zh = !zh;
       render();
     } else if (button.id==='import') importDialog();
-    else if (button.id==='reset') load(demo,25000);
+    else if (button.id==='reset') { reports.restore(); globalThis.TradeRisk.reset(); load(); }
     else if (button.id==='export') { hide(); window.print(); }
     else if (button.id==='prev' || button.id==='next') {
       offset += button.id==='prev' ? -15 : 15;
@@ -393,7 +402,7 @@
       case 'range': days = Number(target.value); offset = 0; lab.reset(); render(); break;
       case 'group': group = target.value; $('distribution').innerHTML=distribution(); break;
       case 'side': side = target.value; offset = 0; results(); break;
-      case 'runs': runs = Number(target.value); render(); break;
+      case 'report-id': reports.activate(Number(target.value)); load(); break;
     }
   });
   document.addEventListener('input', ({target}) => {

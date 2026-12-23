@@ -1,0 +1,114 @@
+.trade-calendar {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.trade-calendar .cal-lower {display:grid;grid-template-columns:minmax(0,2fr) minmax(316px,1fr);gap:var(--gap)}
+.trade-calendar .panel-title {flex-wrap:wrap}
+.trade-calendar .cal-heading,.trade-calendar .cal-counts,.trade-calendar .cal-key,
+.trade-calendar .cal-palette,.trade-calendar .cal-palette span,.trade-calendar .cal-chooser,
+.trade-calendar .cal-month-footer,.trade-calendar .cal-row,.trade-calendar .cal-rate {
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap
+}
+.trade-calendar .cal-heading>b {font-size:17px;font-weight:625;letter-spacing:-.4px;overflow-wrap:anywhere}
+.trade-calendar .cal-counts {gap:7px 17px;color:var(--muted);font-size:12px;font-weight:530;margin:7px 0 16px}
+.trade-calendar .cal-scroll {overflow-x:auto;padding:4px;scrollbar-width:thin}
+.trade-calendar .cal-map {
+  display:grid;min-width:778px;grid-template-columns:30px repeat(var(--weeks),minmax(0,1fr));
+  gap:4px;align-items:center;color:var(--muted);font-size:11px;line-height:1
+}
+.trade-calendar .cal-map span {white-space:nowrap}
+.trade-calendar .cal-axis-month {padding-bottom:6px}
+.trade-calendar .cal-axis-day {position:sticky;left:0;z-index:1;background:#fff;box-shadow:0 0 0 3px #fff}
+.trade-calendar .idle {--heat:#f0f2f8;--pale:#fafbfe;--label:#aab3c6}
+.trade-calendar .flat {--heat:#9caac5;--pale:#eaf0fc;--label:#495578}
+.trade-calendar .win1 {--heat:#bceede;--pale:#f0fbf7;--label:#057a59}
+.trade-calendar .win2 {--heat:#75d9ba;--pale:#e1f8ef;--label:#057354}
+.trade-calendar .win3 {--heat:#2bb894;--pale:#c9f2e4;--label:#076145}
+.trade-calendar .win4 {--heat:#008668;--pale:#b7efdd;--label:#005641}
+.trade-calendar .loss1 {--heat:#ffced7;--pale:#fff2f5;--label:#c23153}
+.trade-calendar .loss2 {--heat:#ff96ab;--pale:#ffe7ed;--label:#b12747}
+.trade-calendar .loss3 {--heat:#f36380;--pale:#ffd9e1;--label:#a41f3d}
+.trade-calendar .loss4 {--heat:#cc3456;--pale:#ffc6d3;--label:#97203e}
+.trade-calendar .cal-pixel,.trade-calendar .cal-palette i {
+  background:var(--heat);border-radius:3px;aspect-ratio:1;width:100%;min-width:0
+}
+.trade-calendar .cal-pixel:hover,.trade-calendar .cal-date:hover {outline:1px solid var(--purple);outline-offset:1px}
+.trade-calendar button[aria-pressed="true"] {outline:2px solid var(--purple);outline-offset:1px}
+.trade-calendar button[aria-pressed="true"]:focus-visible {outline:3px double #4234ca;outline-offset:1px}
+.trade-calendar .cal-key,.trade-calendar .cal-row,.trade-calendar .cal-rate {justify-content:space-between}
+.trade-calendar .cal-key {margin-top:14px}
+.trade-calendar .cal-palette {gap:7px 13px;color:var(--muted);font-size:12px}
+.trade-calendar .cal-palette span {gap:4px;flex-wrap:nowrap}
+.trade-calendar .cal-palette i {width:11px;flex:none;border-radius:2px}
+.trade-calendar .cal-chooser {gap:6px}
+.trade-calendar .cal-chooser button {width:32px;height:32px;padding:0}
+.trade-calendar [data-step="-1"] svg {transform:rotate(180deg)}
+.trade-calendar .cal-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-top:19px}
+.trade-calendar .cal-grid>span {color:var(--muted);font-size:12px;text-align:center;font-weight:530;padding:2px 0 5px}
+.trade-calendar .cal-date {
+  min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-radius:9px;
+  color:var(--label);background:var(--pale);padding:9px 10px;font-size:12px;line-height:1.2
+}
+.trade-calendar .cal-date span {font-weight:530;color:#4e5870}
+.trade-calendar .cal-date b {font-size:14px;font-weight:625;letter-spacing:-.25px;overflow-wrap:anywhere}
+.trade-calendar .cal-date small {font-size:10px;color:inherit;min-height:12px}
+.trade-calendar .cal-date.idle {box-shadow:inset 0 0 0 1px #f0f1f6}
+.trade-calendar .cal-month-footer {gap:9px 21px;margin-top:20px}
+.trade-calendar .cal-month-footer small {margin-right:auto}
+.trade-calendar .cal-month-footer .link {font-size:12px;font-weight:490;color:var(--muted)}
+.trade-calendar .cal-month-footer b {font-weight:620;overflow-wrap:anywhere}
+.trade-calendar .cal-month-footer button:hover {color:var(--purple);text-decoration:underline}
+.trade-calendar .cal-daily {font-size:29px;letter-spacing:-.8px;margin:16px 0 12px;overflow-wrap:anywhere}
+.trade-calendar .cal-daily b {font-weight:650}
+.trade-calendar .cal-inspector p {font-size:13px;color:var(--muted)}
+.trade-calendar .cal-rate {font-size:12px;font-weight:550}
+.trade-calendar .cal-bar {background:#ebeef7;border-radius:6px;height:7px;overflow:hidden;margin-top:7px}
+.trade-calendar .cal-bar div {background:var(--purple);height:100%;border-radius:6px}
+.trade-calendar .cal-inspector h3 {margin:24px 0 8px;font-size:14px;font-weight:620}
+.trade-calendar .cal-row {border-top:1px solid var(--border);padding:11px 0;line-height:1.5;overflow-wrap:anywhere}
+.trade-calendar .cal-row b {font-size:13px;font-weight:585}
+.trade-calendar .cal-row small {display:block;margin-top:2px}
+.trade-calendar .cal-costs {margin-top:18px;display:grid;gap:8px;font-size:13px;color:var(--muted)}
+.trade-calendar .cal-costs div {display:flex;justify-content:space-between;gap:10px}
+.trade-calendar .cal-costs b {color:#3b4764;font-weight:550;overflow-wrap:anywhere}
+.trade-calendar .pagination {padding:10px 0 0}
+.trade-calendar .pagination button {height:32px;padding:0 10px;font-size:12px}
+@media (max-width:1140px) {
+  .trade-calendar .cal-date {padding:8px 6px}
+  .trade-calendar .cal-date b {font-size:12px}
+}
+@media (max-width:960px) {
+  .trade-calendar .cal-lower {grid-template-columns:minmax(0,1fr)}
+  .trade-calendar .cal-grid {gap:6px}
+  .trade-calendar .cal-date {padding:7px}
+  .trade-calendar .cal-inspector h3 {margin:15px 0 7px}
+}
+@media (max-width:620px) {
+  .trade-calendar .cal-heading {gap:8px}
+  .trade-calendar .cal-heading>b {font-size:14px}
+  .trade-calendar .cal-month-panel .panel-title {row-gap:10px}
+  .trade-calendar .cal-chooser {margin-left:auto}
+  .trade-calendar .cal-scroll {scrollbar-width:thin}
+  .trade-calendar .cal-map {min-width:900px}
+  .trade-calendar .cal-counts {font-size:11px;gap:6px 12px}
+  .trade-calendar .cal-key,.trade-calendar .cal-palette {gap:7px 10px}
+  .trade-calendar .cal-key small,.trade-calendar .cal-palette {font-size:11px}
+  .trade-calendar .cal-palette i {width:9px}
+  .trade-calendar .cal-grid {gap:5px 4px;margin-top:12px}
+  .trade-calendar .cal-date {align-items:center;gap:6px;font-size:11px;padding:8px 1px;border-radius:6px}
+  .trade-calendar .cal-date b {font-size:clamp(8px,2.4vw,12px);letter-spacing:-.45px}
+  .trade-calendar .cal-date small {display:none}
+  .trade-calendar .cal-month-footer {margin-top:15px;gap:8px 17px}
+  .trade-calendar .cal-month-footer small {width:100%}
+}
+@media print {
+  .trade-calendar .cal-scroll {overflow:visible}
+  .trade-calendar .cal-map {min-width:0;gap:2px;font-size:10px}
+  .trade-calendar .cal-lower {grid-template-columns:minmax(0,1.9fr) minmax(235px,1fr)}
+  .trade-calendar .cal-heading {gap:6px}
+  .trade-calendar .cal-heading>b {font-size:14px}
+  .trade-calendar .cal-grid {gap:5px 4px}
+  .trade-calendar .cal-date {padding:6px 3px;font-size:11px}
+  .trade-calendar .cal-date b {font-size:11px}
+  .trade-calendar .cal-row {padding:6px 0}
+  .trade-calendar .cal-chooser button,.trade-calendar .select svg {display:none}
+  .trade-calendar .select select {padding:0;border:0}
+  .trade-calendar .cal-daily {font-size:22px}
+}
