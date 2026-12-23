@@ -32,6 +32,15 @@
   const options = (values, value) => values.map(([k,label]) => `<option value="${k}" ${value===k?'selected':''}>${label}</option>`).join('');
   const select = (id, values, value, label) => `<label class="select"><select aria-label="${label}" id="${id}">${options(values,value)}</select>${icon('down',14)}</label>`;
   function header() {
+    // Keep the logo mounted while working with a file. Only navigation state changes.
+    if ($('header').lang === document.documentElement.lang) {
+      for (const tab of document.querySelectorAll('nav [data-page]')) {
+        if (tab.dataset.page === page) tab.setAttribute('aria-current','page');
+        else tab.removeAttribute('aria-current');
+      }
+      return;
+    }
+    $('header').lang = document.documentElement.lang;
     const pages = [['overview',t('Overview','总览')],['trades',t('Trades','交易明细')],['stress',t('Stress test','压力测试')]];
     const upload = t('Import CSV','导入 CSV');
     $('header').innerHTML = `<div class="wrap header">
