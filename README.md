@@ -1,8 +1,24 @@
 # TradeLens
 
-**[Try the profit breakpoint](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=lab)** · [Dashboard](https://jianghuxiaotie.github.io/TradeLens/?lang=en) · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+**[Try the live demo](https://jianghuxiaotie.github.io/TradeLens/?lang=en)** · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
 
-**How many of your best trades could you miss before your profit disappears?**
+**Where is your trading strategy fragile?**
+
+Open a CSV and see how much your profit depends on your best trades, how deep drawdowns get in simulations, and what happens if you double position size. TradeLens analyzes **Binance, OKX and Bybit** USDT perpetuals and generic trade logs in your browser. No login, API key or build step.
+
+[![Strategy fragility report showing missed wins, simulated drawdowns and position size](docs/overview-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en)
+
+Select any of the three questions to reproduce the calculation with the same report and dates. The synthetic demo uses 255 closed trades.
+
+| Question | What the demo shows |
+| --- | --- |
+| How much do the biggest wins matter? | Miss the top **26 of 150** profitable trades and the sample goes from **+12,486.72** to **−31.40**. |
+| How deep is maximum drawdown? | **8.28%** historically. Across 10,000 simulated paths the median is **6.88%** and the 95th percentile is **13.16%**. |
+| What if position size doubles? | The share of paths that reach 90% of the starting balance or lower rises from **2.42%** to **14.96%**, up **12.54 percentage points**. |
+
+The balance floor stays fixed. Drawdown is measured from a running peak. Both simulations use the same resampled blocks of five trades. These are historical scenarios, with no model of open losses or exchange liquidation.
+
+## [Which trades kept you profitable?](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=lab)
 
 In the synthetic demo, miss the 25 largest winners and you still have **+372.12**. Miss one more and you end at **−31.40**. Skip 26 randomly chosen winners instead and the average outcome is **+6,616.56**. The difference shows how much the size of those wins matters.
 
@@ -20,10 +36,6 @@ Drag the chart to compare the two outcomes. Double the trading fees and the brea
 This measures historical concentration. It cannot establish whether a strategy is overfit, profitable in the future, or dependent on skill. The remaining trades stay fixed. There is no simulated reinvestment.
 
 ## Explore the rest of the report
-
-Analyze **Binance, OKX and Bybit** USDT perpetuals in your browser. Import a supported CSV, check fees and funding, then stress-test drawdown. No login, API key, or build step.
-
-[![TradeLens dashboard showing the synthetic trading report](docs/overview-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en)
 
 ### [How much does the order of losses matter?](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=stress)
 

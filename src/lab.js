@@ -13,19 +13,6 @@
     return cache.get(trades);
   }
 
-  function invite(trades,t) {
-    const {threshold, total, winners} = baseline(trades);
-    const question = total > 0
-      ? t(`Miss the top ${threshold} of ${winners} winners and the profit is gone.`,
-          `盈利交易共 ${winners} 笔，错过其中最赚的 ${threshold} 笔，利润就没了。`)
-      : t('P&L is already at or below zero. See how the sample is distributed.',
-        '当前样本没有正利润，查看盈利交易的分布。');
-    return `<button class="lab-invite" data-page="lab">
-      <span>${globalThis.icon('lab',20)}${t('Profit breakpoint','盈利临界点')}</span>
-      <b>${question}</b><span>${t('Try it','动手试试')}${globalThis.icon('right',17)}</span>
-    </button>`;
-  }
-
   function sampleIndices(end, n) {
     const count = Math.min(end,n);
     return Array.from({length:count+1},(_,i)=>Math.round(end*i/(count||1)));
@@ -334,5 +321,5 @@
     update();
     return draw;
   }
-  globalThis.TradeLab = { invite, mount, reset };
+  globalThis.TradeLab = { baseline, cash, mount, reset };
 })();

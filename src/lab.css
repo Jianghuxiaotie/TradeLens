@@ -1,10 +1,4 @@
 [hidden] {display:none!important}
-.lab-invite {width:100%;text-align:left;justify-content:flex-start;gap:18px;background:#eeecff;color:#4835ad;
-  padding:14px 21px;margin:0 0 var(--gap);border:1px solid #dedafa;border-radius:13px;font-size:13px}
-.lab-invite span {display:flex;align-items:center;gap:8px;font-weight:650;white-space:nowrap}
-.lab-invite b {font-weight:500;color:#44416a}
-.lab-invite span:last-child {margin-left:auto}
-.lab-invite:hover {border-color:#b3a9fc;background:#eae7ff}
 .lab-grid {display:grid;grid-template-columns:minmax(0,1.93fr) minmax(335px,1fr);gap:var(--gap);margin-bottom:var(--gap)}
 .lab-hero {padding:25px 30px 22px;border-radius:17px;min-width:0;color:#f9f9ff;display:flex;
   background:radial-gradient(ellipse at 84% -20%,#383572 0%,transparent 54%),linear-gradient(135deg,#151d3a,#11172d);
@@ -94,9 +88,6 @@
 }
 @media (max-width:660px) {
   .lab-hero {padding:17px}
-  .lab-invite {gap:8px;padding:12px 14px;display:grid;grid-template-columns:auto auto;font-size:12px}
-  .lab-invite b {grid-column:1/-1;grid-row:2;line-height:1.65}
-  .lab-invite span {gap:5px}
   .lab-controls {display:flex}
   .lab-section+.lab-section {padding-bottom:10px}
   .lab-cap>span,.lab-cap>button,.chart-caption {font-size:11px}
@@ -128,7 +119,7 @@
   .lab-shares small {display:none}
   #concentration {flex-basis:auto;gap:4px}
   #concentration button {padding:3px;min-width:55px;font-size:11px}
-  .lab-invite,#share-card,#scale,#reset-lab,.lab-buttons,.lab-notes,.lab-section input {display:none!important}
+  #share-card,#scale,#reset-lab,.lab-buttons,.lab-notes,.lab-section input {display:none!important}
   .lab-grid {grid-template-columns:1fr}
   .lab-hero {break-inside:avoid;padding:14px 20px}
   #lab-result {margin:8px 0 12px}

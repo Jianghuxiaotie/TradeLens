@@ -56,7 +56,7 @@
     const first = trades[0].time, last = trades.at(-1).time;
     const label = shortDate(first, date(first).slice(0,4) !== date(last).slice(0,4) || zh) + ' – ' + shortDate(last, true);
     const range = t('Date range','日期范围');
-    const titles = {overview:t('Performance overview','交易表现总览'),lab:t('Profit breakpoint','盈利临界点'),trades:t('Trade history','交易明细'),
+    const titles = {overview:t('Strategy fragility','策略脆弱性分析'),lab:t('Profit breakpoint','盈利临界点'),trades:t('Trade history','交易明细'),
       calendar:t('Trading calendar','盈亏日历'),stress:t('Stress test','压力测试'),compare:t('Compare reports','账户与策略对比')};
     const {active} = reports;
     const list = reports.list();
@@ -99,7 +99,7 @@
         source.fundingMissing ? t('Gross P&L minus trading fees.','毛盈亏减交易手续费。') : t('Gross P&L minus fees plus signed funding.','毛盈亏减手续费，加上带正负号的资金费。')],
       ['target',t('Win rate','胜率'),pct(s.winRate),t(s.wins+' of '+trades.length+' trades',trades.length+' 笔中盈利 '+s.wins+' 笔'),rates,t('Profitable trades divided by all closed trades.','盈利笔数除以全部已平仓交易笔数。')],
       ['bars',t('Profit factor','盈利因子'),decimal(s.profitFactor),t('Payoff ratio ','盈亏比 ')+decimal(s.payoff),ratios,t('Total wins divided by absolute losses after costs. Payoff uses averages.','扣费后总盈利除以总亏损绝对值。盈亏比按平均盈亏计算。')],
-      ['loss',t('Max drawdown','最大回撤'),pct(-s.maxDrawdown || 0),t('Realized balance','按平仓余额计算'),s.curve.map(p=>-p.drawdown),t('Largest decline from a realized peak. Open losses are excluded.','从平仓余额峰值算起的最大跌幅，不含持仓浮亏。')]
+      ['loss',t('Max drawdown','最大回撤'),pct(s.maxDrawdown),t('Realized balance','按平仓余额计算'),s.curve.map(p=>-p.drawdown),t('Largest decline from a realized peak. Open losses are excluded.','从平仓余额峰值算起的最大跌幅，不含持仓浮亏。')]
     ];
     return `<div class="metrics">${items.map(([name,title,value,desc,data,help],i)=>`<section class="panel metric m${i}">
       <div class="metric-label"><span class="tile">${icon(name,17)}</span>${title}${info(help)}</div>
@@ -124,7 +124,13 @@
 
   const valueRow = (label,amount,style='',extra='') => `<div class="value-row ${extra}"><span>${label}</span><b class="${style}">${amount}</b></div>`;
   function overview() {
-    return `${metrics()}${lab.invite(trades,t)}<div class="grid">
+    const fragility = globalThis.TradeFragility;
+    // Changing language or chart type keeps the same ledger and simulations.
+    lastRange.analysis ??= fragility.analyze(trades,opening,lab.baseline(trades));
+    const summary = fragility.render(lastRange.analysis,{
+      t,icon,pct,cash:v=>lab.cash(v,signed),observed:stats.maxDrawdown,beforeFunding:source.fundingMissing
+    });
+    return `${summary}${metrics()}<div class="grid">
       <section class="panel history">
         <div class="panel-title"><h2>${t('Performance curve','业绩曲线')}</h2><div class="segment">
         <button data-graph="balance" aria-pressed="${!dd}">${t('Balance','余额')}</button><button data-graph="dd" aria-pressed="${dd}">${t('Drawdown','回撤')}</button></div></div>
@@ -355,7 +361,7 @@
   function render() {
     hide();
     document.documentElement.lang = t('en','zh-CN');
-    document.title = t('TradeLens · Trading analytics','TradeLens · 交易分析');
+    document.title = t('TradeLens · Strategy fragility','TradeLens · 策略脆弱性分析');
     header();
     calculate();
     $('report').innerHTML = title() + (page==='overview' ? overview() : page==='trades' ? history() :
@@ -369,7 +375,9 @@
       onActivate(id) { reports.activate(id); page='overview'; load(); },
       onRemove(id) { reports.remove(id); load(); }
     });
-    if (page==='stress') drawPage=globalThis.TradeRisk.mount($('risk'),{...report,opening});
+    if (page==='stress') drawPage=globalThis.TradeRisk.mount($('risk'),{
+      ...report,opening,preview:lastRange.analysis?.simulation
+    });
     if (page === 'trades') results();
     draw();
   }
@@ -379,6 +387,11 @@
     if (!button) return;
     if (button.dataset.page) {
       page = button.dataset.page;
+      // Only overview shortcuts select a preset. Normal navigation keeps edits.
+      if (button.dataset.scenario) {
+        if (page==='lab') lab.reset();
+        if (page==='stress') globalThis.TradeRisk.reset(Number(button.dataset.scenario));
+      }
       offset = 0;
       render();
       window.scrollTo(0,0);

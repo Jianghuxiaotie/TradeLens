@@ -4,6 +4,7 @@
   // Bound work on very large imports by reducing repetitions, never by
   // discarding trades. The caller displays both requested and actual counts.
   const budget = 20_000_000;
+  const reportDefaults = Object.freeze({method:'block',runs:10000,block:5,exposure:1,floor:.9});
   const repetitions = (requested, cost) => Math.min(requested, Math.max(1, Math.floor(budget / cost)));
   const residualOf = (a,b,sum) => Math.abs(a) >= Math.abs(b) ? (a - sum) + b : (b - sum) + a;
 
@@ -32,6 +33,18 @@
     const percentile = p => values[Math.ceil(values.length * p / 100) - 1];
     return { p05: percentile(5), p50: percentile(50), p95: percentile(95),
       worst: lowerIsWorse ? values[0] : values.at(-1), values };
+  }
+
+  // The overview and the full distribution use the same bin edges. Streaks
+  // are discrete, so include the last integer before dividing up the range.
+  function histogram({values,p95}, discrete = false) {
+    const min = values[0], max = values.at(-1);
+    const count = min===max ? 1 : discrete ? Math.min(22,max-min+1) : 22;
+    const span = (max-min+Number(discrete) || 1)/count;
+    const index = value=>Math.min(count-1,Math.floor((value-min)/span));
+    const bins = Array(count).fill(0);
+    for (const value of values) bins[index(value)]++;
+    return {min,max,span,bins,p95Bin:index(p95)};
   }
 
   // One-sided test of a positive mean against zero. Resample centered
@@ -169,5 +182,5 @@
     };
   }
 
-  globalThis.TradeSimulation = { run };
+  globalThis.TradeSimulation = { run, reportDefaults, histogram };
 })();

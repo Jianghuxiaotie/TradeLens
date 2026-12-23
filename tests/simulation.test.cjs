@@ -9,6 +9,16 @@ const { run } = globalThis.TradeSimulation;
 const rows = (...amounts) => amounts.map(net => ({ net }));
 const binary = (a, b) => Array.from({ length: 30 }, (_, i) => ({ net: i%2 ? b : a }));
 
+test('overview and full histograms include the upper endpoint, ties and flat outcomes', () => {
+  const { histogram } = globalThis.TradeSimulation;
+  const { bins, p95Bin } = histogram({values:[0,0.5,1,1],p95:1});
+  assert.equal(bins.at(-1), 2);
+  assert.equal(p95Bin, bins.length-1);
+  assert.equal(bins.reduce((sum,n)=>sum+n,0), 4);
+  assert.deepEqual(histogram({values:[3,3,3],p95:3}).bins, [3]);
+  assert.deepEqual(histogram({values:[2,2,4,5],p95:5}, true).bins, [2,0,1,1]);
+});
+
 test('the demo runs all 10,000 permutations and preserves its net P&L and original input', () => {
   const trades = Object.freeze(globalThis.TradeCSV.parse(globalThis.TradeDemo).trades.map(Object.freeze));
   const result = run(trades, 25000);

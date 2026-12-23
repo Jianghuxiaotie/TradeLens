@@ -6,9 +6,9 @@
   const line = (array,x,y) => 'M'+array.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join('L');
   const label = (x,y,str,anchor='start') => `<text x="${x}" y="${y}" text-anchor="${anchor}">${str}</text>`;
   const options = (values,chosen,format) => values.map(v=>`<option value="${v}" ${v===chosen?'selected':''}>${format(v)}</option>`).join('');
-  const defaults = {method:'block',runs:10000,block:5,exposure:1,floor:.9,metric:'drawdown'};
+  const defaults = {...globalThis.TradeSimulation.reportDefaults,metric:'drawdown'};
   let settings = {...defaults};
-  function reset() { settings = {...defaults}; }
+  function reset(exposure = 1) { settings = {...defaults,exposure}; }
 
   function paths(result, cash, t, compact) {
     const {samplePaths, pathSteps, horizon} = result;
@@ -45,17 +45,12 @@
   }
 
   function distribution(series,metric,t) {
-    const vals = series.values;
-    const min=vals[0], max=vals.at(-1);
+    const {min,max,span,bins}=globalThis.TradeSimulation.histogram(series,metric==='streak');
     const fmt = metric==='drawdown'?pct:metric==='streak'?number:amount;
-    const count = min===max ? 1 : metric==='streak'?Math.min(22,max-min+1):22;
-    const hist = Array(count).fill(0);
-    const span = (max-min+(metric==='streak'?1:0) || 1)/count;
-    for(const v of vals) hist[Math.min(count-1,Math.floor((v-min)/span))]++;
-    const peak = Math.max(...hist);
-    const bars = hist.map((n,i)=>{
+    const peak = Math.max(...bins);
+    const bars = bins.map((n,i)=>{
       const start = min+i*span, end = min+(i+1)*span;
-      const interval = count===1 ? fmt(min) : metric==='streak'?
+      const interval = bins.length===1 ? fmt(min) : metric==='streak'?
         (span===1?number(start):number(Math.ceil(start))+' – '+number(Math.ceil(end)-1)) : fmt(start)+' – '+fmt(end);
       return `<div data-tip="${interval} · ${number(n)} ${t('paths','条路径')}" style="height:${100*n/peak}%"></div>`;
     }).join('');
@@ -83,7 +78,7 @@
     </section>`;
   }
 
-  function mount(root, {t,icon,signed,opening,trades}) {
+  function mount(root, {t,icon,signed,opening,trades,preview}) {
     const n=trades.length;
     const counts = [1,3,5,10,20,30,50].filter(x=>x<=n);
     const selected=counts.includes(settings.block)?settings.block:1;
@@ -114,7 +109,9 @@
     function update() {
       settings = {method:read('method').value,runs:+read('runs').value,block:+read('block-length').value,
         exposure:+read('exposure').value,floor:+read('floor').value,metric:settings.metric};
-      result=globalThis.TradeSimulation.run(trades,opening,settings);
+      const matches = preview && preview.requestedRuns === settings.runs &&
+        ['block','method','exposure','floor'].every(key=>preview[key]===settings[key]);
+      result=matches ? preview : globalThis.TradeSimulation.run(trades,opening,settings);
       const {runs,horizon,block,method,drawdown,streak,floorRate,ruinRate,riskByExposure,requestedRuns,significance}=result;
       const count = number(runs);
       const floorText=Math.round(result.floor*100)+'%';

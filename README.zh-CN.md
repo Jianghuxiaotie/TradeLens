@@ -1,8 +1,24 @@
 # TradeLens
 
-**[试试盈利临界点](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=lab)** · [交易总览](https://jianghuxiaotie.github.io/TradeLens/?lang=zh) · [English](README.md) · [下载 ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+**[在线体验](https://jianghuxiaotie.github.io/TradeLens/?lang=zh)** · [English](README.md) · [下载 ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
 
-**错过最赚的几笔交易，这段时间的利润就没了？**
+**你的交易策略，最脆弱的地方在哪里？**
+
+导入一份 CSV，查看利润有多依赖大额盈利、模拟回撤有多深、仓位翻倍后有多少路径会触及余额预警线。TradeLens 支持**币安、OKX 和 Bybit** 的 USDT 永续合约账单与通用交易记录。数据只在浏览器本地分析，无需登录、API Key 或安装依赖。
+
+[![策略脆弱性分析总览，展示盈利临界点、模拟回撤和仓位变化](docs/overview-zh.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=zh)
+
+点击总览的任一问题，就能用当前报告和日期范围复核计算。下面是 255 笔合成交易的演示结果。
+
+| 问题 | 合成账单的结果 |
+| --- | --- |
+| 利润多依赖大额盈利？ | 150 笔盈利中，错过最赚的 **26 笔**，总盈亏从 **+12,486.72** 降至 **−31.40**。 |
+| 最大回撤有多深？ | 历史最大回撤为 **8.28%**。模拟 10,000 条路径，最大回撤的中位数为 **6.88%**，第 95 百分位为 **13.16%**。 |
+| 仓位翻倍会怎样？ | 余额曾降至期初余额 90% 或以下的路径占比从 **2.42%** 升至 **14.96%**，增加 **12.54 个百分点**。 |
+
+预警线按期初余额固定，回撤从最近的历史高点计算。两种仓位使用同一批模拟路径，每次连续抽取 5 笔交易。结果只描述历史样本下的模拟情景，未考虑持仓浮亏和交易所强平。
+
+## [哪些交易撑起了利润？](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=lab)
 
 用合成账单试一次。错过盈利最高的 25 笔，还赚 **372.12**。再错过第 26 笔，就亏 **31.40**。如果从全部盈利交易里随机错过 26 笔，平均仍赚 **6,616.56**。两者的差距能帮你看清大额盈利对结果的影响。
 
@@ -19,11 +35,7 @@
 
 临界点衡量历史盈利集中度，无法判断策略是否过拟合、未来能否盈利或过去的盈利是否来自运气。实验固定其余交易，不模拟资金再投资。
 
-## 交易总览
-
-在浏览器中分析**币安、OKX 和 Bybit** 的 USDT 永续合约账单。导入支持的 CSV，核对手续费和资金费，再打乱交易顺序，观察最大回撤如何变化。无需登录、API Key 或安装依赖。
-
-[![TradeLens 合成数据交易报告](docs/overview-zh.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=zh)
+## 继续探索报告
 
 ### [亏损集中出现，回撤会差多少？](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=stress)
 
