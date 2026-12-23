@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Explore realized P&L, drawdowns and trade costs in your browser. Start with synthetic data or analyze a local CSV. No account or API keys.">
+  <meta name="theme-color" content="#ffffff">
+  <title>TradeLens · Trading analytics</title>
+  <link rel="icon" href="assets/lens.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/demo.js"></script>
+  <script defer src="src/import.js"></script>
+  <script defer src="src/metrics.js"></script>
+  <script defer src="src/icons.js"></script>
+  <script defer src="src/charts.js"></script>
+  <script defer src="src/app.js"></script>
+</head>
+<body>
+  <header id="header"></header>
+  <main class="wrap" id="report"><noscript>Enable JavaScript to view TradeLens. 请启用 JavaScript。</noscript></main>
+  <footer class="wrap" id="footer"></footer>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="tooltip" role="tooltip" hidden></div>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>
