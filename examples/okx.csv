@@ -1,0 +1,3 @@
+Position Create Time,Position Update Time,Business Line,Index,Instrument Name,Margin Mode,Direction,Leverage,Max Position Quantity,Total Close Quantity,Average Open Price,Average Close Price,Margin Currency,Pnl,Pnl Ratio,Fee,Funding Fee,Liquidation Clearance Fee,Type,Contract Face Value,Contract Multiplier
+2025-02-02 09:45:00,2025-02-02 11:15:00,Perpetual,ETH-USDT,ETH-USDT-SWAP,Isolated,Short,5,5,5,2500,2520,USDT,-10,-0.04392,-1.08,0.10,0,Close all,0.1,1
+2025-02-01 05:00:00,2025-02-01 19:10:00,Perpetual,BTC-USDT,BTC-USDT-SWAP,Cross,Long,5,2,2,90000,92000,USDT,40,0.105,-1.82,-0.38,0,Close all,0.01,1

@@ -20,6 +20,8 @@
   const full = time => new Date(time).toISOString().slice(0,16).replace('T',' ');
   const day = 86400000;
   const sideName = value => value === 'Long' ? t('Long','做多') : t('Short','做空');
+  const netLabel = () => source.fundingMissing ? t('P&L before funding','资金费前盈亏') : t('Net P&L','净盈亏');
+  const cost = (v, funding=false) => source.netOnly || (funding && source.fundingMissing) ? '—' : signed(v);
   function shortDate(time, year=false) {
     const d = new Date(time);
     return d.toLocaleDateString(t('en-US','zh-CN'), {
@@ -32,25 +34,15 @@
   const options = (values, value) => values.map(([k,label]) => `<option value="${k}" ${value===k?'selected':''}>${label}</option>`).join('');
   const select = (id, values, value, label) => `<label class="select"><select aria-label="${label}" id="${id}">${options(values,value)}</select>${icon('down',14)}</label>`;
   function header() {
-    // Keep the logo mounted while working with a file. Only navigation state changes.
-    if ($('header').lang === document.documentElement.lang) {
-      for (const tab of document.querySelectorAll('nav [data-page]')) {
-        if (tab.dataset.page === page) tab.setAttribute('aria-current','page');
-        else tab.removeAttribute('aria-current');
-      }
-      return;
-    }
-    $('header').lang = document.documentElement.lang;
     const pages = [['overview',t('Overview','总览')],['trades',t('Trades','交易明细')],['stress',t('Stress test','压力测试')]];
     const upload = t('Import CSV','导入 CSV');
-    $('header').innerHTML = `<div class="wrap header">
-      <button class="brand" data-page="overview"><img src="assets/lens.svg" width="34" height="34" alt="">TradeLens</button>
-      <nav>${pages.map(([id,label])=>`<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id,17)}${label}</button>`).join('')}</nav>
-      <div class="actions">
+    $('header').querySelector('nav').innerHTML = pages.map(([id,label]) =>
+      `<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id,17)}${label}</button>`).join('');
+    $('header').querySelector('.actions').innerHTML = `
         <button id="language" aria-label="${t('切换到中文','Switch to English')}">${icon('language')}${t('中文','EN')}</button>
         <a class="github" href="https://github.com/Jianghuxiaotie/TradeLens" target="_blank" rel="noreferrer" aria-label="GitHub">${icon('github',21)}</a>
         <button class="btn primary" id="import">${icon('upload',17)}${upload}</button>
-      </div></div>`;
+      `;
     $('footer').innerHTML = `<span>${icon('lock',14)}${t('CSV analysis runs locally in your browser','CSV 仅在本地浏览器中分析')}</span>
       <span>TradeLens <b>·</b> UTC <b>·</b> ${t('Amounts in USD equivalents','金额按美元等值显示')}</span>`;
   }
@@ -67,7 +59,15 @@
           <select id="range" aria-label="${range}">${options([[0,t('All dates','全部日期')],[180,t('Last 180 days','最近 180 天')],[90,t('Last 90 days','最近 90 天')],[30,t('Last 30 days','最近 30 天')],[7,t('Last 7 days','最近 7 天')]],days)}</select>
         </label>
         <button class="btn" id="export">${icon('download',16)}${t('Export PDF','导出 PDF')}</button>
-      </div></div>`;
+      </div></div>${importSummary(source)}`;
+  }
+
+  function importSummary(data) {
+    if (!data.exchange) return '';
+    const title = data.format === 'fills' ? t('Trade history','成交历史') : t('Closed positions','已平仓记录');
+    const details = data.notes.map(pair => escapeHTML(t(...pair)));
+    return `<aside class="import-info">${icon('info',17)}<div><b>${data.exchange} · ${title}</b>
+      ${details.join(' ')}</div></aside>`;
   }
 
   function metrics() {
@@ -84,7 +84,8 @@
     });
     const ret = opening > 0 ? `<span class="change ${tone(s.net)}">${sign(s.net)}${pct(Math.abs(s.net)/opening)}</span> ${t('return','回报率')}` : '—';
     const items = [
-      ['wallet',t('Net P&L','净盈亏'),signed(s.net),ret,s.curve.map(p=>p.balance),t('Gross P&L minus fees plus signed funding.','毛盈亏减手续费，加上带正负号的资金费。')],
+      ['wallet',netLabel(),signed(s.net),ret,s.curve.map(p=>p.balance),source.netOnly ? t('Reported net P&L.','使用交易所提供的净盈亏。') :
+        source.fundingMissing ? t('Gross P&L minus trading fees.','毛盈亏减交易手续费。') : t('Gross P&L minus fees plus signed funding.','毛盈亏减手续费，加上带正负号的资金费。')],
       ['target',t('Win rate','胜率'),pct(s.winRate),t(s.wins+' of '+trades.length+' trades',trades.length+' 笔中盈利 '+s.wins+' 笔'),rates,t('Profitable trades divided by all closed trades.','盈利笔数除以全部已平仓交易笔数。')],
       ['bars',t('Profit factor','盈利因子'),decimal(s.profitFactor),t('Payoff ratio ','盈亏比 ')+decimal(s.payoff),ratios,t('Total wins divided by absolute losses after costs. Payoff uses averages.','扣费后总盈利除以总亏损绝对值。盈亏比按平均盈亏计算。')],
       ['loss',t('Max drawdown','最大回撤'),pct(-s.maxDrawdown || 0),t('Realized balance','按平仓余额计算'),s.curve.map(p=>-p.drawdown),t('Largest decline from a realized peak. Open losses are excluded.','从平仓余额峰值算起的最大跌幅，不含持仓浮亏。')]
@@ -130,21 +131,21 @@
         <div id="monthly" class="plot"></div>
       </section>
       <section class="panel breakdown"><div class="panel-title"><h2>${t('P&L breakdown','盈亏构成')}</h2>
-        ${info(t('Funding is positive when received and negative when paid. Missing fees and funding default to zero.','收到资金费为正，支付为负。缺少手续费或资金费列时按 0 计算。'))}</div>
-        ${valueRow(dot('#664bf5')+t('Gross P&L','毛盈亏'),signed(stats.gross))}
-        ${valueRow(dot('#ffb355')+t('Trading fees','手续费'),signed(-stats.fee))}
-        ${valueRow(dot('#5795fa')+t('Funding','资金费'),signed(stats.funding))}
-        ${valueRow(t('Net P&L','净盈亏'),signed(stats.net),tone(stats.net),'total')}
+        ${info(t('Positive funding is received. A dash means the breakdown is unavailable.','收到资金费为正。横线表示文件缺少相关明细。'))}</div>
+        ${valueRow(dot('#664bf5')+t('Gross P&L','毛盈亏'),cost(stats.gross))}
+        ${valueRow(dot('#ffb355')+t('Trading fees','手续费'),cost(-stats.fee))}
+        ${valueRow(dot('#5795fa')+t('Funding','资金费'),cost(stats.funding,true))}
+        ${valueRow(netLabel(),signed(stats.net),tone(stats.net),'total')}
       </section></div>
       <section class="panel table-panel"><div class="panel-title"><h2>${t('Recent trades','最近交易')}</h2>
         <button data-page="trades" class="link">${t('View all','全部交易')} ${icon('right',16)}</button></div>${table(trades.slice(-5).reverse())}</section>`;
   }
 
   function table(rows) {
-    const fields = [t('Closed at (UTC)','平仓时间 (UTC)'),t('Symbol','交易对'),t('Side','方向'),t('Gross P&L','毛盈亏'),t('Fees','手续费'),t('Funding','资金费'),t('Net P&L','净盈亏')];
+    const fields = [t('Closed at (UTC)','平仓时间 (UTC)'),t('Symbol','交易对'),t('Side','方向'),t('Gross P&L','毛盈亏'),t('Fees','手续费'),t('Funding','资金费'),netLabel()];
     return `<div class="scroll"><table><thead><tr>${fields.map(f=>`<th>${f}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r=>`<tr><td>${full(r.time)}</td><td><b>${r.symbol}</b></td><td><span class="tag ${r.side}">${sideName(r.side)}</span></td>
-      <td>${signed(r.gross)}</td><td>${signed(-r.fee)}</td><td>${signed(r.funding)}</td><td class="${tone(r.net)}"><b>${signed(r.net)}</b></td></tr>`).join('')}</tbody></table></div>`;
+      <td>${cost(r.gross)}</td><td>${cost(-r.fee)}</td><td>${cost(r.funding,true)}</td><td class="${tone(r.net)}"><b>${signed(r.net)}</b></td></tr>`).join('')}</tbody></table></div>`;
   }
   function history() {
     return `<section class="panel table-panel"><div class="panel-title">
@@ -156,7 +157,7 @@
     const all = trades.filter(r => r.symbol.includes(search.trim().toUpperCase()) && (!side || side === r.side)).reverse();
     const count = all.length;
     const sum = all.reduce((a,b)=>a+b.net,0);
-    $('results').innerHTML = count ? `<div class="summary">${count} ${t('trades','笔交易')} · ${t('Net P&L','净盈亏')} <b class="${tone(sum)}">${signed(sum)}</b></div>
+    $('results').innerHTML = count ? `<div class="summary">${count} ${t('trades','笔交易')} · ${netLabel()} <b class="${tone(sum)}">${signed(sum)}</b></div>
       ${table(all.slice(offset, offset+15))}
       <div class="pagination"><span>${offset+1} – ${Math.min(count, offset+15)} / ${count}</span>
       <button id="prev" class="btn" ${!offset?'disabled':''}>${t('Previous','上一页')}</button>
@@ -181,14 +182,15 @@
       <section class="panel">
         <h2>${t('Without the top 5 winners','剔除盈利最高的 5 笔')}</h2>
         <div class="big ${tone(stats.withoutTop5)}">${signed(stats.withoutTop5)}</div>
-        ${valueRow(t('Original net P&L','原始净盈亏'),signed(stats.net))}
+        ${valueRow(netLabel(),signed(stats.net))}
         ${valueRow(t('Profit removed','剔除的盈利'),money(stats.net-stats.withoutTop5))}
         <p>${t('Remove up to five profitable trades and keep every other outcome unchanged. No new trades are simulated.','最多剔除五笔盈利交易，其余交易保持不变，不模拟替代交易。')}</p>
       </section>
       <section class="panel"><h2>${t('What if fees doubled?','手续费翻倍会怎样？')}</h2>
-        ${valueRow(t('Original net P&L','原始净盈亏'),signed(stats.net))}
-        ${valueRow(t('Additional fees','增加的手续费'),signed(-stats.fee))}
-        ${valueRow(t('Adjusted net P&L','调整后净盈亏'),signed(stats.net-stats.fee),tone(stats.net-stats.fee),'total')}
+        ${source.netOnly ? `<p>${t('Unavailable without separate trading fees.','该文件未提供完整的手续费明细，无法进行此项测试。')}</p>` :
+          valueRow(netLabel(),signed(stats.net)) +
+          valueRow(t('Additional fees','增加的手续费'),signed(-stats.fee)) +
+          valueRow(t('Adjusted P&L','调整后盈亏'),signed(stats.net-stats.fee),tone(stats.net-stats.fee),'total')}
       </section>
       <section class="panel"><h2>${t('Realized outcomes','平仓结果')}</h2>
         ${valueRow(t('Starting balance','期初余额'),money(opening))}
@@ -199,6 +201,11 @@
   }
 
   function importDialog() {
+    const formats = [
+      ['Binance',t('USDⓈ-M Trade History','U 本位合约成交历史')],
+      ['OKX',t('Position history','仓位历史')],
+      ['Bybit',t('Closed Positions','已平仓仓位')],
+    ];
     $('modal').innerHTML = `<div class="panel-title"><h2 id="modalTitle">${t('Import CSV','导入 CSV')}</h2>
       <button id="close" aria-label="${t('Close','关闭')}">${icon('close',21)}</button></div>
       <p>${icon('lock',15)} ${t('Your file stays in this browser. Refresh to clear it.','文件仅在本地浏览器中读取，刷新即可清除。')}</p>
@@ -206,49 +213,68 @@
         <input type="number" id="initial" value="${initial}" min="0.00000001" max="1000000000000" step="any" required>
       </label>
       <label class="drop" id="drop">${icon('upload',26)}<b id="filename">${t('Drop a CSV or click to choose','拖入 CSV 或点击选择文件')}</b>
-        <small>UTF-8 · CSV · 10 MiB</small><input id="file" type="file" accept=".csv,text/csv"></label>
+        <small>UTF-8 · CSV · 10 MiB</small><input id="file" type="file" accept=".csv,text/csv" multiple></label>
+      <p class="pair-note">${t('For Binance funding, select Trade History and Transaction History together.',
+        '如需计入币安资金费，请同时选择成交历史和资金流水两个文件。')}</p>
       <div id="error" role="alert"></div>
-      <div class="examples"><b>${t('Download a sample CSV','下载 CSV 样例')}</b>
-        <div><a download href="examples/demo.csv">${icon('file',16)}${t('Closed trades','已平仓交易')}</a>
-        <a download href="examples/fills.csv">${icon('file',16)}${t('Individual fills','逐笔成交')}</a></div></div>
-      <p>${t('Use one currency. For trades, enter P&L before costs. For fills, include all entries and exits. Fees are positive costs and funding is signed. Missing cost columns count as zero.',
-        '使用同一结算币种。平仓交易填写扣费前盈亏，逐笔成交需包含完整开平仓。手续费填正数，资金费收入为正、支出为负。未提供的费用列按零计算。')}</p>
-      <button id="analyze" class="primary btn">${t('Analyze trades','分析交易')}${icon('right',17)}</button>`;
+      <div id="preview" role="status"></div>
+      <details open id="samples">
+        <summary>${t('Supported CSVs · download samples','支持的 CSV 格式 · 下载样例')}</summary>
+        <div class="formats">${formats.map(([name,type])=>`<a download href="examples/${name.toLowerCase()}.csv">
+          <b>${name}</b><span>${type}</span>${icon('download',15)}</a>`).join('')}</div>
+        <div class="examples"><a download href="examples/binance-funding.csv">${icon('file',16)}${t('Binance funding','币安资金流水')}</a>
+          <a download href="examples/demo.csv">${icon('file',16)}${t('Generic trades','通用平仓记录')}</a>
+          <a download href="examples/fills.csv">${icon('file',16)}${t('Generic fills','通用逐笔成交')}</a></div>
+        <p>${t('USDT perpetuals only. Use English headers. OKX also supports Simplified Chinese.',
+         '交易所文件仅支持 USDT 永续合约，请使用英文表头。欧易也支持简体中文表头。')}</p>
+      </details>
+      <button id="analyze" class="primary btn" disabled>${t('Analyze trades','分析交易')}${icon('right',17)}</button>`;
     const box = $('modal'), drop = $('drop'), file = $('file'), balance = $('initial'), error = $('error');
-    let chosen;
-    const choose = item => {
-      if (!item) return;
-      chosen = item;
+    const preview = $('preview'), analyze = $('analyze');
+    let selected, request = 0;
+    const choose = async items => {
+      const current = ++request;
+      const files = Array.from(items);
+      selected = null;
+      analyze.disabled = true;
       error.textContent = '';
-      $('filename').textContent = item.name;
-    };
-    file.onchange = () => choose(file.files[0]);
-    drop.ondragover = e => {e.preventDefault(); drop.classList.add('over');};
-    drop.ondragleave = () => drop.classList.remove('over');
-    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); choose(e.dataTransfer.files[0]); };
-    $('close').onclick = () => box.close();
-    box.onclose = () => box.replaceChildren();
-    $('analyze').onclick = async e => {
-      if (!balance.reportValidity()) return;
-      if (!chosen || !/\.csv$/i.test(chosen.name) || chosen.size > 10*1024*1024) {
-        error.textContent = t('Choose one CSV file up to 10 MiB.','请选择一个不超过 10 MiB 的 CSV 文件。');
+      preview.textContent = '';
+      $('filename').textContent = files.slice(0,2).map(f=>f.name).join(' + ') || t('Choose a CSV','选择 CSV');
+      if (!files.length || files.length>2 || files.some(item=> !/\.csv$/i.test(item.name) || item.size > 10*1024*1024)) {
+        error.textContent = t('Choose one CSV or a Binance pair, up to 10 MiB each.','请选择一份 CSV 或两份配套的币安 CSV，每份不超过 10 MiB。');
         return;
       }
-      const trigger = e.currentTarget;
-      trigger.disabled = true;
-      const starting = Number(balance.value);
       try {
-        const raw = await chosen.arrayBuffer();
-        if (!box.open || !trigger.isConnected) return;
-        const input = new TextDecoder('utf-8',{fatal:true}).decode(raw);
-        const data = TradeCSV.parse(input,t('en','zh'));
-        box.close();
-        load(data,starting);
-        notify(t(data.trades.length+' closed trades · '+data.duplicates+' duplicates skipped',
-          data.trades.length+' 笔已平仓交易 · 跳过 '+data.duplicates+' 条重复记录'));
+        const raw = await Promise.all(files.map(item => item.arrayBuffer()));
+        if (!box.open || !analyze.isConnected || request !== current) return;
+        const [input,extra] = raw.map(bytes => new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+        const data = TradeCSV.parse(input,t('en','zh'),extra);
+        const net = data.trades.reduce((sum,trade)=>sum+trade.net,0);
+        const generic = t('Generic CSV · Missing fee and funding columns count as zero.','通用 CSV · 缺少手续费或资金费列时按零计算。');
+        preview.innerHTML = (importSummary(data) || `<p>${generic}</p>`) +
+          valueRow(t(data.trades.length+' closed trades',data.trades.length+' 笔已平仓交易'),signed(net),tone(net)) +
+          (data.duplicates ? `<small>${t('Duplicates skipped','已跳过的重复记录')} · ${data.duplicates}</small>` : '');
+        $('samples').open = false;
+        selected = data;
+        analyze.disabled = false;
       } catch (err) {
+        if (request !== current) return;
+        $('samples').open = true;
         error.textContent = err instanceof TypeError ? t('Check that the CSV uses UTF-8.','请检查 CSV 是否使用 UTF-8 编码。') : err.message;
-      } finally { trigger.disabled = false; }
+      }
+    };
+    file.onchange = () => choose(file.files);
+    drop.ondragover = e => {e.preventDefault(); drop.classList.add('over');};
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); choose(e.dataTransfer.files); };
+    $('close').onclick = () => box.close();
+    box.onclose = () => { if (!box.open) box.replaceChildren(); };
+    analyze.onclick = () => {
+      if (!selected || !balance.reportValidity()) return;
+      box.close();
+      load(selected,Number(balance.value));
+      notify(t(selected.trades.length+' closed trades · '+selected.duplicates+' duplicates skipped',
+        selected.trades.length+' 笔已平仓交易 · 跳过 '+selected.duplicates+' 条重复记录'));
     };
     box.showModal();
   }

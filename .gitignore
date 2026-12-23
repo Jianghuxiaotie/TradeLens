@@ -5,6 +5,10 @@ node_modules/
 *.csv
 !examples/demo.csv
 !examples/fills.csv
+!examples/binance.csv
+!examples/binance-funding.csv
+!examples/okx.csv
+!examples/bybit.csv
 .env*
 *.sqlite*
 *.db

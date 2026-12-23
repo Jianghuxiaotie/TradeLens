@@ -102,9 +102,26 @@
     const positions = new Map();
     const trades = [];
     for (const fill of rows) {
-      const { time, symbol, side, qty, price, fee, funding, line } = fill;
+      const { time, symbol, side, qty, price, fee, funding, line, reportedGross } = fill;
+      if (fill.payment) {
+        const active = positions.get(symbol);
+        if (!active || time === active.opened) {
+          fail(line, 'Funding CSV has a payment outside an unambiguous open position. Check both date ranges.',
+            '资金流水中有费用无法明确归属到持仓，请核对两份文件的时间范围和开平仓时间。');
+        }
+        active.funding += funding;
+        continue;
+      }
       const position = positions.get(symbol) ??
-        { line, symbol, side, qty: 0n, gross: 0n, fee: 0n, funding: 0n };
+        { line, symbol, side, opened: time, qty: 0n, gross: 0n, fee: 0n, funding: 0n, reported: 0n, checks: 0n };
+      if (reportedGross !== undefined) {
+        if (position.side === side && reportedGross !== 0n) {
+          fail(line, 'Realized profit mismatch on entry. Check for missing fills or hedge mode.',
+            '开仓时出现已实现盈亏，请检查是否漏掉成交或使用双向持仓。');
+        }
+        position.reported += reportedGross;
+        position.checks++;
+      }
       const delta = side === 'Long' ? qty : -qty;
       position.qty += delta;
       if ((position.side === 'Long' ? position.qty : -position.qty) < 0n) {
@@ -114,6 +131,13 @@
       position.fee += fee;
       position.funding += funding;
       if (position.qty === 0n) {
+        // Exchange P&L is a cross-check, never a second source of income.
+        // Allow one micro-unit of settlement rounding per execution.
+        const difference = position.gross - position.reported;
+        if (position.checks && (difference < 0n ? -difference : difference) > position.checks * 10n ** 30n) {
+          fail(line, 'Realized profit mismatch. Check the export range and position mode.',
+            '重算盈亏与交易所已实现盈亏不符。请检查导出区间及持仓模式。');
+        }
         trades.push(trade({ ...position, time }));
         positions.delete(symbol);
       } else {
@@ -127,35 +151,111 @@
     return trades;
   }
 
-  function parse(text, lang = 'en') {
+  function* checkedRecords(csv, width, fail) {
+    for (const record of csv) {
+      if (record.fields.length !== width) {
+        fail(record.line, 'Column count differs from header.', '列数与表头不一致。');
+      }
+      yield record;
+    }
+  }
+
+  function* standardRows(csv, index) {
+    for (const { line, fields } of csv) {
+      const row = { line, fields };
+      for (const [name, i] of index) row[name] = fields[i];
+      yield row;
+    }
+  }
+
+  function layout(header, csv, fail) {
+    const adapters = [
+      ['Binance', globalThis.TradeBinance],
+      ['OKX', globalThis.TradeOKX],
+      ['Bybit', globalThis.TradeBybit],
+    ];
+    const matches = adapters.filter(([, adapter]) => adapter?.matches(header.fields));
+    if (!matches.length) {
+      const { index, format } = columns(header, fail);
+      return { format, rows: standardRows(csv, index), metadata: {} };
+    }
+    if (matches.length > 1) {
+      fail(header.line, 'Ambiguous exchange format. Use a single export.', '交易所格式冲突，请使用单一来源的导出文件。');
+    }
+    const [exchange, adapter] = matches[0];
+    const source = Array.from(csv);
+    if (!source.length) fail(header.line, 'No data rows.', '没有交易数据行。');
+    const result = adapter.normalize(header.fields, source, fail);
+    const notes = result.warnings ?? [];
+    return {
+      format: result.format,
+      rows: result.rows,
+      metadata: {
+        exchange, notes,
+        netOnly: Boolean(result.netOnly), fundingMissing: exchange === 'Binance',
+      },
+    };
+  }
+
+  function read(text, fail) {
+    const csv = records(globalThis.TradeOKX?.prepare(text) ?? text, fail);
+    const header = csv.next().value;
+    if (!header) fail(1, 'Empty CSV.', 'CSV 为空。');
+    return { header, csv: checkedRecords(csv, header.fields.length, fail),
+      income: globalThis.TradeBinance?.isIncome?.(header.fields) };
+  }
+
+  function payments({ header, csv }, fail) {
+    const parsed = globalThis.TradeBinance.funding(header.fields, Array.from(csv), fail);
+    const unique = new Map();
+    for (const payment of parsed) {
+      const { line, symbol, id } = payment;
+      const time = timestamp(payment.time);
+      const amount = decimal(payment.funding);
+      if (!Number.isFinite(time) || amount === null) {
+        fail(line, 'Invalid funding time or amount.', '资金流水中的时间或金额无效。');
+      }
+      const funding = amount * unit;
+      const previous = unique.get(id);
+      if (previous && (previous.symbol !== symbol || previous.time !== time || previous.funding !== funding)) {
+        fail(line, 'Conflicting funding transaction ID.', '同一资金流水编号存在冲突。');
+      }
+      unique.set(id,{ payment:true, line, time, symbol, funding });
+    }
+    return { entries: unique.values(), count: unique.size, duplicates: parsed.length - unique.size };
+  }
+
+  function parse(text, lang = 'en', secondText) {
     function fail(line, en, zh) {
       throw new Error(lang === 'zh' ? '第 ' + line + ' 行 · ' + zh : 'Line ' + line + ' · ' + en);
     }
-    const csv = records(text, fail);
-    const header = csv.next().value;
-    if (!header) fail(1, 'Empty CSV.', 'CSV 为空。');
-    const { index, format } = columns(header, fail);
+    let main = read(text, fail);
+    let extra = secondText === undefined ? null : read(secondText, fail);
+    if (main.income) [main, extra] = [extra, main];
+    if (!main || main.income || (extra && (!extra.income || !globalThis.TradeBinance.matches(main.header.fields)))) {
+      fail(1, 'Select one CSV or pair Binance Trade History with Transaction History.',
+        '请选择一个 CSV，或同时选择币安成交历史和资金流水。');
+    }
+    const { header, csv } = main;
+    const { rows: normalized, format, metadata } = layout(header, csv, fail);
     const fills = format === 'fills';
     const rows = [], seen = new Map();
     let duplicates = 0;
-    for (const { line, fields } of csv) {
-      if (fields.length !== header.fields.length) {
-        fail(line, 'Column count differs from header.', '列数与表头不一致。');
-      }
-      const get = name => fields[index.get(name)];
+    for (const input of normalized) {
+      const { line } = input;
       function amount(name, positive = false) {
-        if (!index.has(name)) return 0n;
-        const value = decimal(get(name));
-        if (value === null || (positive && value <= 0n) || (name === 'fee' && value < 0n)) {
+        if (input[name] === undefined && (name === 'fee' || name === 'funding')) return 0n;
+        const value = decimal(input[name]);
+        if (value === null || (positive && value <= 0n) || ((name === 'fee' || name === 'closingFee') && value < 0n)) {
           fail(line, 'Invalid amount in ' + name, '金额或数量无效 ' + name);
         }
         return value;
       }
-      const time = timestamp(get('time'));
+      const time = timestamp(input.time);
       if (!Number.isFinite(time)) fail(line, 'Invalid date or time.', '日期或时间无效。');
-      const symbol = get('symbol').toUpperCase();
+      const symbol = input.symbol.toUpperCase();
       if (!/^[A-Z0-9][A-Z0-9._:/-]{0,47}$/.test(symbol)) fail(line, 'Invalid symbol.', '合约名称无效。');
-      const direction = get('side').toLowerCase();
+      const direction = input.side.toLowerCase();
       const long = fills ? ['buy', '买入', '买'] : ['long', '多', '多头', '做多'];
       const short = fills ? ['sell', '卖出', '卖'] : ['short', '空', '空头', '做空'];
       const side = long.includes(direction) ? 'Long' : short.includes(direction) ? 'Short' : null;
@@ -163,11 +263,11 @@
         if (fills) fail(line, 'Expected Buy or Sell.', '成交方向应为买入或卖出。');
         fail(line, 'Expected Long or Short.', '持仓方向应为多或空。');
       }
-      if (index.has('id')) {
-        const id = get('id');
+      if (input.id !== undefined) {
+        const id = input.id;
         if (!id) fail(line, 'Empty id.', '缺少成交编号。');
         const key = symbol + '|' + id;
-        const record = JSON.stringify(fields);
+        const record = JSON.stringify(input.fields ?? { ...input, line: undefined });
         if (seen.has(key)) {
           if (seen.get(key) !== record) fail(line, 'Conflicting rows for the same id.', '同一编号的记录存在冲突。');
           duplicates++;
@@ -176,12 +276,31 @@
         seen.set(key, record);
       }
       const row = { line, time, symbol, side, fee: amount('fee') * unit, funding: amount('funding') * unit };
-      if (fills) rows.push({ ...row, price: amount('price', true), qty: amount('qty', true) });
-      else rows.push({ ...row, gross: amount('gross') * unit });
+      if (input.closingFee !== undefined) row.fee += amount('closingFee') * unit;
+      if (fills) {
+        const reportedGross = input.reportedGross === undefined ? undefined : amount('reportedGross') * unit;
+        rows.push({ ...row, price: amount('price', true), qty: amount('qty', true), reportedGross });
+      } else {
+        const gross = input.net === undefined ? amount('gross') * unit : amount('net') * unit + row.fee - row.funding;
+        rows.push({ ...row, gross });
+      }
     }
     if (!rows.length) fail(header.line, 'No data rows.', '没有交易数据行。');
+    if (extra) {
+      const { entries, count, duplicates: skipped } = payments(extra, fail);
+      duplicates += skipped;
+      // Stable sorting puts equal-time payments after executions. A payment at
+      // entry or exit cannot be assigned safely with second-resolution exports.
+      for (const entry of entries) rows.push(entry);
+      metadata.fundingMissing = false;
+      metadata.notes = [[
+        'Matched ' + count + ' funding payments. Check that both exports cover the same account and period.',
+        '已匹配 ' + count + ' 条资金费流水，请确认两份文件来自同一账户且覆盖相同时段。',
+      ]];
+    }
+    if (metadata.notes) metadata.warnings = metadata.notes.map(pair => pair[lang === 'zh' ? 1 : 0]);
     rows.sort((a, b) => a.time - b.time);
-    return { trades: fills ? closeRounds(rows, fail) : rows.map(trade), format, duplicates };
+    return { trades: fills ? closeRounds(rows, fail) : rows.map(trade), format, duplicates, ...metadata };
   }
 
   globalThis.TradeCSV = { parse };

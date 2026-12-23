@@ -2,7 +2,7 @@
 
 **[Open the interactive demo](https://jianghuxiaotie.github.io/TradeLens/?lang=en)** · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
 
-TradeLens turns a CSV of closed trades or individual fills into a trading report in your browser. Trace fees and funding, inspect each trade, and test how much the order of your wins and losses matters. No login, API key, or build step.
+Analyze **Binance, OKX and Bybit** USDT perpetuals in your browser. Import a supported CSV, check fees and funding, then stress-test your drawdown. No login, API key, or build step.
 
 **How much of the profit came from just five trades?** In the synthetic demo, the five biggest winners contributed **2,995.10** of **12,486.72** in net profit. Exclude them and **9,491.62** remains. Try the same check on your own history.
 
@@ -11,14 +11,30 @@ TradeLens turns a CSV of closed trades or individual fills into a trading report
 ## Run it locally
 
 1. [Download the ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip), extract it, and open `index.html` in a modern browser. Keep the folders together.
-2. Select **Import CSV**, enter the starting balance just before the first trade, and choose or drop your file.
+2. Select **Import CSV**, enter the balance just before the first trade and choose or drop your file. Check the detected format, warnings and total, then select **Analyze trades**.
 3. Review the cost breakdown, search the trade history, and explore the stress tests. To keep a copy, print the report to PDF.
 
 Prefer a local server? Run `python -m http.server 8080 --bind 127.0.0.1` from the project directory and open [localhost:8080](http://127.0.0.1:8080/).
 
 **Privacy.** TradeLens reads the CSV in your browser and never uploads it. The hosted demo makes ordinary page requests to GitHub Pages. For a fully offline session, use the extracted files. A saved PDF can contain your trading data.
 
-## Pick one CSV format
+## Import an exchange export
+
+Use the original headers and one account. Each file must be an unzipped, UTF-8 comma-separated CSV of up to 10 MiB. Select the appropriate **USDT perpetual** report below. Other export types, translated headings and different versions may need conversion to a generic template. The linked fixtures contain only synthetic rows.
+
+| Report and sample CSV | What TradeLens reads | Sample result |
+| --- | --- | --- |
+| [Binance USDⓈ-M Trade History](examples/binance.csv) | English. Complete one-way positions. Checks reconstructed P&L against the sum of Realized Profit. Fees must be explicitly in USDT. | **17.27** before funding |
+| Binance Trade History + [Transaction History](examples/binance-funding.csv) | Select both files together. Matching funding payments count once. Commissions and realized profit in the second file are ignored. | **17.00** after funding |
+| [OKX Position history](examples/okx.csv) | English or Simplified Chinese. Fully closed swaps with zero liquidation fees. Combines Pnl, signed Fee and Funding Fee. | **26.82** net |
+| [Bybit Closed Positions](examples/bybit.csv) | English. Uses reported net P&L once. Reconstructs gross only with separate opening, closing and funding fees. | **5.63** net |
+
+- **Binance** requires matching date ranges for funding reconciliation. One funding row must map to exactly one position in that symbol, strictly after entry and before final exit. Exact duplicates with the same transaction ID count once. The tool cannot detect a payment missing from your export. Opposite fills at the same timestamp, BNB fees and unclosed positions stop the import.
+- **OKX** uses the position update time. Prefer UTC when [exporting Position history](https://www.okx.com/help/how-to-check-download-order-history-position-history-and-trading-history). A recognized time offset is applied once. Fee rebates and partially closed records are unsupported.
+- **Bybit** counts one trade per supported close record. Some older Closed P&L files provide only net results. A dash replaces unavailable costs and the fee stress test is disabled. See [Bybit's explanation of closed P&L](https://www.bybit.com/en/help-center/article/Profit-Loss-calculations-USDT-Contract).
+- Times without an offset or export time zone use UTC. Verify the date range and totals against your statement. An incomplete period can distort risk statistics.
+
+## Use a generic template
 
 Use a UTF-8 file up to 10 MiB, comma separators and plain decimal numbers. All cash amounts and the starting balance must use the same unit (USD or USDT). The report uses a dollar sign and does no currency conversion. Rename columns to match a template if needed. Choose one layout per file.
 

@@ -155,13 +155,27 @@ dialog {margin:auto;width:min(490px,94%);padding:26px;border:1px solid var(--bor
 dialog::backdrop {background:#151b3559;backdrop-filter:blur(4px)}
 dialog h2 {font-size:21px}
 dialog p svg {display:inline;vertical-align:-2px}
-.field,.examples b {display:block;margin:19px 0 12px;font-size:13px;font-weight:590}
+.field {display:block;margin:19px 0 12px;font-size:13px;font-weight:590}
 .field input {display:block;border-radius:8px;border:1px solid #dce0ea;font-size:15px;font-weight:500;width:100%;padding:10px;margin-top:8px}
 .drop {position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;background:#f8f7ff;color:var(--purple);border:1.5px dashed #b5acef;border-radius:10px;padding:26px 9px;text-align:center;overflow-wrap:anywhere}
 .drop b {max-width:100%;font-weight:550}
 .drop:is(.over,:hover) {background:#efedff}
-.examples div {gap:20px}
-.examples b {margin-bottom:8px}
+.examples {display:flex;gap:10px 14px;flex-wrap:wrap;margin-top:12px}
+.examples a {font-size:12px;gap:5px}
+dialog .pair-note {font-size:12px;line-height:1.45;margin-top:9px}
+#samples {margin-top:16px}
+#samples summary {cursor:pointer;font-size:13px;font-weight:590}
+.formats {margin-top:10px;display:grid;border:1px solid var(--border);border-radius:10px}
+.formats a {padding:8px 12px;justify-content:space-between;font-size:12px}
+.formats a+a {border-top:1px solid var(--border)}
+.formats span {color:var(--muted);margin-right:auto}
+.formats b {width:64px;font-weight:620}
+.formats svg {color:var(--purple)}
+.import-info {display:flex;align-items:flex-start;gap:10px;margin:0 0 var(--gap);padding:12px 16px;border-radius:10px;background:#edeaff;color:#463891;font-size:13px;line-height:1.65}
+.import-info svg {margin-top:2px}
+.import-info b {margin-right:8px;font-weight:640}
+#preview .import-info {margin:14px 0 0}
+#preview .value-row {padding-bottom:0}
 #error {font-size:13px;color:var(--red);margin-top:7px}
 #analyze {width:100%;margin-top:18px}
 #tooltip,#notice {z-index:4;pointer-events:none;position:fixed;background:#192139;color:white;white-space:pre-line;font-size:12px;line-height:1.65;max-width:min(90vw,270px);padding:9px 13px;box-shadow:0 4px 15px #13133924;border-radius:8px}

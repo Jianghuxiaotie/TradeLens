@@ -10,6 +10,9 @@
   <link rel="icon" href="assets/lens.svg" type="image/svg+xml">
   <link rel="stylesheet" href="src/style.css">
   <script defer src="src/demo.js"></script>
+  <script defer src="src/binance.js"></script>
+  <script defer src="src/okx.js"></script>
+  <script defer src="src/bybit.js"></script>
   <script defer src="src/import.js"></script>
   <script defer src="src/metrics.js"></script>
   <script defer src="src/icons.js"></script>
@@ -17,7 +20,11 @@
   <script defer src="src/app.js"></script>
 </head>
 <body>
-  <header id="header"></header>
+  <header id="header"><div class="wrap header">
+    <button class="brand" data-page="overview"><img src="assets/lens.svg" width="34" height="34" alt="">TradeLens</button>
+    <nav></nav>
+    <div class="actions"></div>
+  </div></header>
   <main class="wrap" id="report"><noscript>Enable JavaScript to view TradeLens. 请启用 JavaScript。</noscript></main>
   <footer class="wrap" id="footer"></footer>
   <dialog id="modal" aria-labelledby="modalTitle"></dialog>
