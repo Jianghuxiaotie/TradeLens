@@ -1,10 +1,26 @@
 # TradeLens
 
-**[打开在线演示](https://jianghuxiaotie.github.io/TradeLens/?lang=zh)** · [English](README.md) · [下载 ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+**[试试盈利临界点](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=lab)** · [交易总览](https://jianghuxiaotie.github.io/TradeLens/?lang=zh) · [English](README.md) · [下载 ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+
+**错过最赚的几笔交易，这段时间的利润就没了？**
+
+用合成账单试一次。错过盈利最高的 25 笔，还赚 **372.12**。再错过第 26 笔，就亏 **31.40**。如果从全部盈利交易里随机错过 26 笔，平均仍赚 **6,616.56**。两者的差距能帮你看清大额盈利对结果的影响。
+
+[![盈利临界点实验，比较错过最大盈利与随机错过盈利](docs/breakpoint-zh.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=lab)
+
+拖动图表对照两种结果。把手续费调到 2 倍，临界点会从 **26 笔**降到 **24 笔**。点击**定位临界交易**，可以找到使总盈亏首次降至零或以下的那笔交易。
+
+### 怎么读两条曲线
+
+- **先错过最大盈利**。按调整后的净盈利从高到低依次移除交易。每次调整手续费都会重新计算并排序。移除一笔交易时，也会一并移除它的费用。
+- **随机错过盈利**。从盈利交易中等概率、不重复地移除相同笔数。图中给出所有组合的精确均值，等于总盈亏减去移除笔数乘以平均单笔盈利。两组都保留全部亏损和持平交易。
+- **分享图卡**。样本有正利润时，可在本地保存 [PNG 图卡](docs/card-zh.png)。图卡展示笔数、相对结果、手续费倍数和集中度曲线，去掉交易对、日期、金额和文件名。分享前请检查预览。普通 PDF 仍含交易明细。
+
+临界点衡量历史盈利集中度，无法判断策略是否过拟合、未来能否盈利或过去的盈利是否来自运气。实验固定其余交易，不模拟资金再投资。
+
+## 交易总览
 
 在浏览器中分析**币安、OKX 和 Bybit** 的 USDT 永续合约账单。导入支持的 CSV，核对手续费和资金费，再打乱交易顺序，观察最大回撤如何变化。无需登录、API Key 或安装依赖。
-
-**如果去掉最赚钱的五笔交易，还能赚多少？** 在线演示使用合成数据，净利润为 **12,486.72**，其中最大的五笔盈利贡献了 **2,995.10**。去掉这五笔，仍有 **9,491.62**。你可以用自己的交易记录做同样的检验。
 
 [![TradeLens 合成数据交易报告](docs/overview-zh.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=zh)
 

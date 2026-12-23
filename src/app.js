@@ -6,7 +6,9 @@
   const query = new URLSearchParams(location.search);
   let zh = query.has('lang') ? query.get('lang') === 'zh' : navigator.language.startsWith('zh');
   const t = (en, cn) => zh ? cn : en;
-  let source = demo, initial = 25000, page = 'overview', days = 0, dd = false, group = 'symbol';
+  let source = demo, initial = 25000, page = query.get('view') === 'lab' ? 'lab' : 'overview', days = 0, dd = false, group = 'symbol';
+  const lab = globalThis.TradeLab;
+  let drawLab;
   let search = '', side = '', offset = 0, runs = 1000;
   let trades, stats, opening;
   const amount = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -34,7 +36,7 @@
   const options = (values, value) => values.map(([k,label]) => `<option value="${k}" ${value===k?'selected':''}>${label}</option>`).join('');
   const select = (id, values, value, label) => `<label class="select"><select aria-label="${label}" id="${id}">${options(values,value)}</select>${icon('down',14)}</label>`;
   function header() {
-    const pages = [['overview',t('Overview','总览')],['trades',t('Trades','交易明细')],['stress',t('Stress test','压力测试')]];
+    const pages = [['overview',t('Overview','总览')],['lab',t('Breakpoint','盈利临界点')],['trades',t('Trades','交易明细')],['stress',t('Stress test','压力测试')]];
     const upload = t('Import CSV','导入 CSV');
     $('header').querySelector('nav').innerHTML = pages.map(([id,label]) =>
       `<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id,17)}${label}</button>`).join('');
@@ -50,7 +52,7 @@
     const first = trades[0].time, last = trades.at(-1).time;
     const label = shortDate(first, date(first).slice(0,4) !== date(last).slice(0,4) || zh) + ' – ' + shortDate(last, true);
     const range = t('Date range','日期范围');
-    const titles = {overview:t('Performance overview','交易表现总览'),trades:t('Trade history','交易明细'),stress:t('Stress test','压力测试')};
+    const titles = {overview:t('Performance overview','交易表现总览'),lab:t('Profit breakpoint','盈利临界点'),trades:t('Trade history','交易明细'),stress:t('Stress test','压力测试')};
     return `<div class="heading"><div class="heading-main"><h1>${titles[page]}</h1>
       ${source === demo ? `<span class="pill">${dot('#7458ec')}${t('Demo data','模拟数据')}</span>` :
         `<button class="pill local" id="reset">${icon('refresh',13)}${t('Reset to demo','恢复演示')}</button>`}</div>
@@ -113,7 +115,7 @@
 
   const valueRow = (label,amount,style='',extra='') => `<div class="value-row ${extra}"><span>${label}</span><b class="${style}">${amount}</b></div>`;
   function overview() {
-    return `${metrics()}<div class="grid">
+    return `${metrics()}${lab.invite(trades,t)}<div class="grid">
       <section class="panel history">
         <div class="panel-title"><h2>${t('Performance curve','业绩曲线')}</h2><div class="segment">
         <button data-graph="balance" aria-pressed="${!dd}">${t('Balance','余额')}</button><button data-graph="dd" aria-pressed="${dd}">${t('Drawdown','回撤')}</button></div></div>
@@ -230,6 +232,7 @@
       </details>
       <button id="analyze" class="primary btn" disabled>${t('Analyze trades','分析交易')}${icon('right',17)}</button>`;
     const box = $('modal'), drop = $('drop'), file = $('file'), balance = $('initial'), error = $('error');
+    box.classList.remove('card-modal');
     const preview = $('preview'), analyze = $('analyze');
     let selected, request = 0;
     const choose = async items => {
@@ -291,7 +294,8 @@
     initial = start;
     days = offset = 0;
     search = side = '';
-    page = 'overview';
+    if (page !== 'lab') page = 'overview';
+    lab.reset();
     group = 'symbol';
     dd = false;
     render();
@@ -311,6 +315,7 @@
     return v.toLocaleString('en-US',{maximumFractionDigits:places,notation:Math.abs(v)>=1e6?'compact':'standard'});
   }
   function draw(event) {
+    if (page === 'lab') return drawLab?.();
     if (page !== 'overview') return;
     const fmt = {
       tooltip, hide, signed, print: event?.type === 'beforeprint',
@@ -329,7 +334,9 @@
     TradeCharts.history($('curve'),stats.curve,opening,dd,fmt);
     TradeCharts.monthly($('monthly'),trades,fmt);
   }
+  let lastRange;
   function calculate() {
+    if (lastRange?.source === source && lastRange.days === days && lastRange.initial === initial) return;
     const end = source.trades.at(-1).time;
     const cutoff = days ? (Math.floor(end/day)+1-days) * day : -Infinity;
     const start = source.trades.findIndex(trade=>trade.time >= cutoff);
@@ -343,6 +350,7 @@
       return;
     }
     stats = TradeMetrics.summarize(trades,opening);
+    lastRange = {source, days, initial};
   }
   function render() {
     hide();
@@ -350,7 +358,9 @@
     document.title = t('TradeLens · Trading analytics','TradeLens · 交易分析');
     header();
     calculate();
-    $('report').innerHTML = title() + (page==='overview' ? overview() : page==='trades' ? history() : stress());
+    $('report').innerHTML = title() + (page==='lab' ? '<div id="lab"></div>' : page==='overview' ? overview() : page==='trades' ? history() : stress());
+    drawLab = page === 'lab' ? lab.mount($('lab'),{trades, demo:source===demo, netOnly:source.netOnly,
+      beforeFunding:source.fundingMissing, zh, t, signed, full, sideName, icon, modal:$('modal')}) : null;
     if (page === 'trades') results();
     draw();
   }
@@ -380,7 +390,7 @@
   });
   document.addEventListener('change', ({target}) => {
     switch(target.id) {
-      case 'range': days = Number(target.value); offset = 0; render(); break;
+      case 'range': days = Number(target.value); offset = 0; lab.reset(); render(); break;
       case 'group': group = target.value; $('distribution').innerHTML=distribution(); break;
       case 'side': side = target.value; offset = 0; results(); break;
       case 'runs': runs = Number(target.value); render(); break;

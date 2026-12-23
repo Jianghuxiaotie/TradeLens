@@ -1,10 +1,26 @@
 # TradeLens
 
-**[Open the interactive demo](https://jianghuxiaotie.github.io/TradeLens/?lang=en)** · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+**[Try the profit breakpoint](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=lab)** · [Dashboard](https://jianghuxiaotie.github.io/TradeLens/?lang=en) · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
 
-Analyze **Binance, OKX and Bybit** USDT perpetuals in your browser. Import a supported CSV, check fees and funding, then stress-test your drawdown. No login, API key, or build step.
+**How many of your best trades could you miss before your profit disappears?**
 
-**How much of the profit came from just five trades?** In the synthetic demo, the five biggest winners contributed **2,995.10** of **12,486.72** in net profit. Exclude them and **9,491.62** remains. Try the same check on your own history.
+In the synthetic demo, miss the 25 largest winners and you still have **+372.12**. Miss one more and you end at **−31.40**. Skip 26 randomly chosen winners instead and the average outcome is **+6,616.56**. The difference shows how much the size of those wins matters.
+
+[![Interactive profit breakpoint with two ways of missing winning trades](docs/breakpoint-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=lab)
+
+Drag the chart to compare the two outcomes. Double the trading fees and the breakpoint moves from **26** to **24**. Select **Find the breakpoint trade** to inspect the exact close that takes the result to zero or below.
+
+### What the two curves mean
+
+- **Largest first** removes the biggest net wins in descending order. Every fee change recalculates each trade and its rank. Removing a trade removes its costs too.
+- **Random winners** is the exact average across all equally likely sets of the same size, sampled without replacement from profitable trades only. Subtract the number missed times the average win from the total P&L. Both scenarios keep every loss and flat trade.
+- **Share card** saves a PNG locally for profitable samples. [Preview a synthetic card](docs/card-en.png). It contains counts, relative results, a fee setting and the concentration curve. It omits symbols, dates, amounts, and the file name. Review it before sharing. A normal PDF includes trade details.
+
+This measures historical concentration. It cannot establish whether a strategy is overfit, profitable in the future, or dependent on skill. The remaining trades stay fixed. There is no simulated reinvestment.
+
+## Explore the rest of the report
+
+Analyze **Binance, OKX and Bybit** USDT perpetuals in your browser. Import a supported CSV, check fees and funding, then stress-test drawdown. No login, API key, or build step.
 
 [![TradeLens dashboard showing the synthetic trading report](docs/overview-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en)
 
