@@ -20,7 +20,7 @@
   }
 
   // Keep the physical starting line of each record, including quoted multiline cells.
-  function* records(source, fail) {
+  function* records(source, fail, delimiter = ',') {
     const text = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     let line = 1, start = 1, fields = [], cell = '', quoted = false, closed = false;
     for (let i = 0; i <= text.length; i++) {
@@ -29,7 +29,7 @@
         if (char !== '"') cell += char;
         else if (text[i + 1] === '"') { cell += '"'; i++; }
         else { quoted = false; closed = true; }
-      } else if (char === ',' || char === '\n') {
+      } else if (char === delimiter || char === '\n') {
         fields.push(cell.trim());
         cell = '';
         closed = false;
@@ -329,9 +329,9 @@
     return { trades, format, duplicates, ...metadata };
   }
 
-  function columnsOf(text, lang = 'en') {
+  function columnsOf(text, lang = 'en', delimiter = ',') {
     const fail = errorAt(lang);
-    const recordsOnly = records(text,fail);
+    const recordsOnly = records(text,fail,delimiter);
     const header = recordsOnly.next().value?.fields;
     if (!header) fail(1,'Empty CSV.','CSV 为空。');
     return { header, rows: Array.from(checkedRecords(recordsOnly,header.length,fail)) };

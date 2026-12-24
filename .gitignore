@@ -11,6 +11,10 @@ node_modules/
 !examples/bybit.csv
 !examples/signals.csv
 !examples/executions.csv
+!examples/ashares.csv
+*.xlsx
+*.xls
+*.tsv
 .env*
 *.sqlite*
 *.db

@@ -1,6 +1,6 @@
 # TradeLens
 
-**[Replay trade #147](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=replay)** · [Live overview](https://jianghuxiaotie.github.io/TradeLens/?lang=en) · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+**[Replay trade #147](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=replay)** · [A-share statements](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=ashares) · [Live overview](https://jianghuxiaotie.github.io/TradeLens/?lang=en) · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
 
 **How could missing a $223.49 loss leave you $665.52 worse off?**
 
@@ -92,6 +92,20 @@ Each return starts at 0% using the balance immediately before the shared UTC dat
 Prefer a local server? Run `python -m http.server 8080 --bind 127.0.0.1` from the project directory and open [localhost:8080](http://127.0.0.1:8080/).
 
 **Privacy.** TradeLens reads each CSV locally and never uploads it. **Clear & reset** removes standard reports and labels. Refreshing clears the in-memory session. Downloaded files remain on disk. The hosted demo makes ordinary page requests to GitHub Pages. For a fully offline session, use the extracted files. A saved PDF can include labels, amounts and trade details.
+
+## [A-share statements](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=ashares)
+
+[![Synthetic A-share statement showing four closed positions, one open position and a sale without a matching purchase](docs/ashares-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=ashares)
+
+Try the [synthetic statement](examples/ashares.csv) first. TradeLens matches Chinese column names, which vary by broker. This importer has no broker certification or automatic account sync. Keep account details and real statements private.
+
+1. Follow the statement export steps in [Tonghuashun’s PC guide](https://tzzb.10jqka.com.cn/m/datateachinfo.html). Under **查询 → 交割单**, select the dates, then right-click to save or export the details. Keep the trade dates, times, security codes, sides, quantities, amounts or prices, fees and execution IDs.
+2. Choose **Import CSV → A-share statements**. Paste the table from Excel with its header or select one file up to 10 MiB. Use CSV, tab-separated text or a single-sheet XLSX without formulas or merged cells. For legacy binary XLS, paste the table.
+3. Confirm that the file covers one CNY cash account, every security started with zero shares and all fills are present. Select **Analyze statement** and check the totals against your broker’s statement.
+
+This separate report uses CNY and Shanghai time (UTC+8). It counts each position from the first buy through the final sale. Open holdings are listed separately. Overselling, ambiguous buy/sell order or corporate actions exclude the entire security. Missing fees leave net P&L blank. The standard USD reports stay unchanged.
+
+Click a security code to check each original row. TradeLens uses the difference between signed cash movements and trade value for costs when available, followed by a total fee column or a breakdown of commission, stamp duty, transfer fees and other reported costs. Check the broker’s definitions before relying on these amounts. The report excludes unrealized P&L.
 
 ## Import an exchange export
 

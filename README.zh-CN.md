@@ -1,6 +1,6 @@
 # TradeLens
 
-**[重演第 147 笔](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=replay)** · [在线总览](https://jianghuxiaotie.github.io/TradeLens/?lang=zh) · [English](README.md) · [下载 ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+**[重演第 147 笔](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=replay)** · [A 股交割单](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=ashares) · [在线总览](https://jianghuxiaotie.github.io/TradeLens/?lang=zh) · [English](README.md) · [下载 ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
 
 **躲过一笔 223.49 美元的亏损，为什么反而少赚了 665.52 美元？**
 
@@ -92,6 +92,20 @@
 也可以在项目目录运行 `python -m http.server 8080 --bind 127.0.0.1`，再访问 [localhost:8080](http://127.0.0.1:8080/)。
 
 **数据隐私**　CSV 只在浏览器中读取和计算，TradeLens 不会上传文件。点击**清空并恢复演示**清除普通报告和别名，刷新页面清除内存中的会话记录。已下载的文件仍保留在磁盘上。在线演示会向 GitHub Pages 请求页面资源。需要完全离线时，直接打开解压后的本地文件即可。导出的 PDF 可能包含别名、金额和交易明细，请谨慎分享。
+
+## [A 股交割单](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=ashares)
+
+[![合成交割单复盘，四个已清仓回合、一笔未清仓持仓和一只待核对证券](docs/ashares-zh.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=zh&view=ashares)
+
+建议先用[合成交割单](examples/ashares.csv)试算，再核对券商导出的中文列名。不同券商的表头可能不同。此功能按列名识别，未经券商官方认证，不会自动同步账户。请勿分享真实交割单或账户信息。
+
+1. 参照[同花顺电脑端导出说明](https://tzzb.10jqka.com.cn/m/datateachinfo.html)，在**查询 → 交割单**中选好日期，右键保存或输出明细。保留成交日期、时间、证券代码、买卖方向、数量、金额或价格、税费及成交编号。
+2. 选择**导入 CSV → A 股交割单**。可从 Excel 复制带表头的明细粘贴，或选择一个不超过 10 MiB 的文件。支持 CSV、制表符分隔文本及无公式、无合并单元格的单表 XLSX。旧版二进制 XLS 请用复制粘贴。
+3. 确认只含一个账户的人民币普通现货交易，所有标的期初均为空仓，且成交明细完整。点击**生成复盘**，对照原始交割单核对合计。
+
+本页按人民币和北京时间（UTC+8）独立统计，不并入美元报告。同一证券从首次买入到完全卖出算一轮，未清仓持仓另列。卖出超过持仓、买卖先后不明或涉及分红送股等业务时，整只证券排除。税费不全时净盈亏留空。
+
+点击证券代码可追溯原表行号。税费优先按带正负号的发生金额与成交金额的差额计算，其次读取费用合计，最后按佣金、印花税、过户费及其他费相加。请先核对券商的字段定义。复盘未计持仓浮动盈亏。
 
 ## 直接导入交易所账单
 

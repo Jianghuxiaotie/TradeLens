@@ -12,8 +12,8 @@
     missed:['Missed signals','漏单核对','search'], watch:['Strategy watch','失效观察','stress'],
     rescue:['Drawdown offset','策略互救','rescue'], forward:['Forward test','前瞻盲验','lock']
   };
-  const views = ['overview','lab','calendar','stress','compare','trades',...Object.keys(studies)];
-  const independent = () => page==='forward' || page==='missed';
+  const views = ['overview','lab','calendar','stress','compare','trades','ashares',...Object.keys(studies)];
+  const independent = () => page==='forward' || page==='missed' || page==='ashares';
   let page = views.includes(query.get('view')) ? query.get('view') : 'overview';
   let source = reports.active.data, initial = reports.active.initial, days = 0, dd = false, group = 'symbol';
   const lab = globalThis.TradeLab;
@@ -57,7 +57,7 @@
         ${independent()?'':`<button class="btn primary" id="import">${icon('upload',17)}${upload}</button>`}
       `;
     $('footer').innerHTML = `<span>${icon('lock',14)}${t('CSV analysis runs locally in your browser','CSV 仅在本地浏览器中分析')}</span>
-      <span>TradeLens <b>·</b> UTC <b>·</b> ${t('Amounts in USD equivalents','金额按美元等值显示')}</span>`;
+      <span>TradeLens <b>·</b> ${page==='ashares'?t('Beijing time · CNY','北京时间 · 人民币'):t('UTC · Amounts in USD equivalents','UTC · 金额按美元等值显示')}</span>`;
   }
   function researchBar() {
     if (!studies[page]) return '';
@@ -233,6 +233,8 @@
       <button id="close" aria-label="${t('Close','关闭')}">${icon('close',21)}</button></div>
       <p>${icon('lock',15)} ${t('Local only. Preview reveals P&L.','文件留在本地。普通预览会显示盈亏。')}
         <button class="link" id="blind-link">${t('Use blind import','改用前瞻盲验')} ${icon('arrow',14)}</button></p>
+      <button class="cn-link" id="ashares-link">${icon('file',18)}<span><b>${t('A-share statements','A 股交割单')}</b>
+        <small>${t('Tonghuashun & broker exports · CSV, Excel or paste','同花顺等券商明细 · CSV、Excel 或粘贴')}</small></span>${icon('arrow',17)}</button>
       <div class="report-fields">
         <label class="field">${t('Account label','账户别名')}<input id="account-label" autocomplete="off" maxlength="32" placeholder="${t('Optional','选填')}"></label>
         <label class="field">${t('Strategy label','策略别名')}<input id="strategy-label" autocomplete="off" maxlength="32" placeholder="${t('Optional','选填')}"></label>
@@ -241,7 +243,7 @@
         <input type="number" id="initial" value="${initial}" min="0.00000001" max="1000000000000" step="any" required>
       </label>
       <label class="drop" id="drop">${icon('upload',26)}<b id="filename">${t('Drop a CSV or click to choose','拖入 CSV 或点击选择文件')}</b>
-        <small>UTF-8 · CSV · 10 MiB</small><input id="file" type="file" accept=".csv,text/csv" multiple></label>
+        <small>UTF-8 · CSV · 10 MiB</small><input id="file" type="file" accept=".csv,text/csv,.xlsx,.xls,.txt,.tsv" multiple></label>
       <p class="pair-note">${t('For Binance funding, select Trade History and Transaction History together.',
         '如需计入币安资金费，请同时选择成交历史和资金流水两个文件。')}</p>
       <div id="error" role="alert"></div>
@@ -261,6 +263,12 @@
     box.classList.remove('card-modal');
     const preview = $('preview'), analyze = $('analyze');
     let selected, request = 0;
+    function showView(view,statementFile) {
+      box.close();
+      page=view;
+      render(statementFile);
+      window.scrollTo(0,0);
+    }
     const choose = async items => {
       const current = ++request;
       const files = Array.from(items);
@@ -269,6 +277,7 @@
       error.textContent = '';
       preview.textContent = '';
       $('filename').textContent = files.slice(0,2).map(f=>f.name).join(' + ') || t('Choose a CSV','选择 CSV');
+      if (files.length===1 && /\.(xlsx?|txt|tsv)$/i.test(files[0].name))return showView('ashares',files[0]);
       if (!files.length || files.length>2 || files.some(item=> !/\.csv$/i.test(item.name) || item.size > 10*1024*1024)) {
         error.textContent = t('Choose one CSV or a Binance pair, up to 10 MiB each.','请选择一份 CSV 或两份配套的币安 CSV，每份不超过 10 MiB。');
         return;
@@ -276,6 +285,7 @@
       try {
         const raw = await Promise.all(files.map(item => item.arrayBuffer()));
         if (!box.open || !analyze.isConnected || request !== current) return;
+        if (files.length===1 && globalThis.StatementFile.looksLikeStatement(raw[0])) return showView('ashares',files[0]);
         const [input,extra] = raw.map(bytes => new TextDecoder('utf-8',{fatal:true}).decode(bytes));
         const data = TradeCSV.parse(input,t('en','zh'),extra,{timing:true});
         if (!allowPreview(data.trades)) return;
@@ -298,7 +308,8 @@
     drop.ondragleave = () => drop.classList.remove('over');
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); choose(e.dataTransfer.files); };
     $('close').onclick = () => box.close();
-    $('blind-link').onclick = () => { box.close();page='forward';render();window.scrollTo(0,0); };
+    $('blind-link').onclick=()=>showView('forward');
+    $('ashares-link').onclick=()=>showView('ashares');
     box.onclose = () => { if (!box.open) box.replaceChildren(); };
     analyze.onclick = () => {
       if (!selected || !balance.reportValidity()) return;
@@ -388,7 +399,7 @@
     forward.noteViewed(rows);
     return true;
   }
-  function render() {
+  function render(statementFile) {
     hide();
     document.documentElement.lang = t('en','zh-CN');
     document.title = t('TradeLens · Strategy fragility','TradeLens · 策略脆弱性分析');
@@ -397,9 +408,10 @@
     if (independent()) {
       drawPage=null;
       $('notice').hidden=true;
-      $('report').innerHTML=researchBar()+title()+`<div id="${page}"></div>`;
-      const module=page==='forward'?globalThis.TradeForward:globalThis.TradeMissed;
-      module.mount($(page),{...formatters,allowPreview});
+      const module={forward:globalThis.TradeForward,missed:globalThis.TradeMissed,ashares:globalThis.StatementUI}[page];
+      if(page==='ashares') document.title=t('TradeLens · A-share statements','TradeLens · A 股交割单');
+      $('report').innerHTML=(page==='ashares'?'':researchBar()+title())+`<div id="${page}"></div>`;
+      module.mount($(page),{...formatters,allowPreview,statementFile});
       return;
     }
     calculate();
@@ -446,7 +458,13 @@
       zh = !zh;
       render();
     } else if (button.id==='import') importDialog();
-    else if (button.id==='reset') { reports.restore(); globalThis.TradeRisk.reset(); globalThis.TradeMissed.reset(); load(); }
+    else if (button.id==='reset') {
+      reports.restore();
+      globalThis.TradeRisk.reset();
+      globalThis.TradeMissed.reset();
+      globalThis.StatementUI.reset();
+      load();
+    }
     else if (button.id==='export') { hide(); window.print(); }
     else if (button.id==='prev' || button.id==='next') {
       offset += button.id==='prev' ? -15 : 15;
