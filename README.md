@@ -1,10 +1,12 @@
 # TradeLens
 
-**[Try the live demo](https://jianghuxiaotie.github.io/TradeLens/?lang=en)** · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
+**[Replay trade #147](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=replay)** · [Live overview](https://jianghuxiaotie.github.io/TradeLens/?lang=en) · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip)
 
-**Where is your trading strategy fragile?**
+**How could missing a $223.49 loss leave you $665.52 worse off?**
 
-Open a CSV and see how much your profit depends on your best trades, how deep drawdowns get in simulations, and what happens if you double position size. TradeLens analyzes **Binance, OKX and Bybit** USDT perpetuals and generic trade logs in your browser. No login, API key or build step.
+The synthetic demo skips one trade after two consecutive losses. Miss trade #147 and you avoid a $223.49 loss. Trade #148 now counts as the first loss, so you take #149 instead of skipping it. Four later decisions change, costing **$889.01** in total. The net effect is **−$665.52**.
+
+TradeLens lets you trace those decisions using **Binance, OKX and Bybit** USDT perpetuals or generic trade logs. CSV analysis runs locally in your browser. No login, API key or build step.
 
 [![Strategy fragility report showing missed wins, simulated drawdowns and position size](docs/overview-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en)
 
@@ -17,6 +19,30 @@ Select any of the three questions to reproduce the calculation with the same rep
 | What if position size doubles? | The share of paths that reach 90% of the starting balance or lower rises from **2.42%** to **14.96%**, up **12.54 percentage points**. |
 
 The balance floor stays fixed. Drawdown is measured from a running peak. Both simulations use the same resampled blocks of five trades. These are historical scenarios, with no model of open losses or exchange liquidation.
+
+## Research
+
+[![A missed loss changes four later decisions in a synthetic trade log](docs/replay-en.png)](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=replay)
+
+| Open an experiment | What to check |
+| --- | --- |
+| [Decision replay](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=replay) | Change the loss streak and pause length. Follow a missed trade, switch the loss trigger between gross and net P&L, or compare the pause with taking fewer trades at random. Both triggers settle at net P&L. |
+| [Outage impact](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=outage) | Miss consecutive closes and compare with randomly missing the same number of trades, including losses. With entry times, scan hourly windows starting at observed entries. Overlapping windows are dependent. |
+| [Missed signals](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=missed) | Match signals to execution status by ID. Compare simulated P&L on filled signals with random omissions, both overall and within UTC month, symbol and side. |
+| [Strategy watch](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=watch) | Compare recent net P&L, cash drawdown and losing streaks with non-overlapping blocks of equal size. A flag requires at least 10 earlier blocks and at most 10% as bad or worse. It cannot establish strategy failure. |
+| [Drawdown offset](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=rescue) | Pick two reports. Check B during each decline in A, then compare the 50/50 mix with half A and half cash. Both start with equal allocations and hold them without rebalancing. Demo variants share one synthetic ledger. |
+| [Forward test](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=forward) | Lock a rule before looking at the next N closes. Choose **Try synthetic data** to evaluate trades 201–250 of [demo.csv](examples/demo.csv). The $50.80 mean misses the $55 threshold. Including five extra trades would reverse that conclusion. |
+
+**Replay assumptions.** Use the complete sequence of opportunities before applying any pause. A skipped trade contributes nothing. A separate missed trade preserves the loss count. The replay assumes sequential trades in close order and holds other outcomes fixed. The default example was chosen in hindsight for its largest absolute effect on later trades. An execution log alone cannot recover blocked signals, overlapping positions or what happened during a real outage.
+
+**Match two CSVs.** In **Missed signals**, select both files and choose **Match by ID**. IDs must be unique within each file and are case-sensitive.
+
+- [Signals CSV](examples/signals.csv) uses `id,signal_time,symbol,side,sim_net`. Supply the UTC signal time, `Long` or `Short`, and simulated P&L after costs for every hypothetical trade, including missed ones.
+- [Execution CSV](examples/executions.csv) uses `id,status`. Enter `filled`, `missed` for a confirmed miss, or `partial`. Leave unresolved IDs out. Only matched, fully filled or confirmed missed signals enter the comparison. Simulated amounts can differ from realized cash.
+
+**Keep the next sample hidden.** Open **Forward test** before using ordinary CSV import, which previews P&L. Lock the version, future UTC start, N and mean net P&L threshold. Upload a cumulative generic closed-trades CSV with `time,symbol,side,gross,fee,funding,id`. A close qualifies at or after the start. Optionally require `entryTime` at or after the start too. Each update must retain the previously registered rows in order. Duplicate rows and future closes are rejected. The result appears when the first N qualifying closes are available. The rule passes if their mean meets or exceeds the threshold.
+
+Save the case JSON to resume later. It contains the rules, progress, fingerprint, warnings (including the earliest relevant preview time) and any revealed summary, without raw trades. Warnings rely on timestamps across all reports in this tab, so unrelated accounts may trigger them. Refreshing clears the session. These checks cannot prove completeness, lock time or that the data was unseen elsewhere.
 
 ## [Which trades kept you profitable?](https://jianghuxiaotie.github.io/TradeLens/?lang=en&view=lab)
 
@@ -60,12 +86,12 @@ Each return starts at 0% using the balance immediately before the shared UTC dat
 ## Run it locally
 
 1. [Download the ZIP](https://github.com/Jianghuxiaotie/TradeLens/archive/refs/heads/main.zip), extract it, and open `index.html` in a modern browser. Keep the folders together.
-2. Select **Import CSV**, enter the balance just before the first trade and choose or drop your file. Check the detected format, warnings and total, then select **Analyze trades**.
+2. For a standard report, select **Import CSV**, enter the balance just before the first trade and choose or drop your file. Check the detected format, warnings and total, then select **Analyze trades**. **Forward test** and **Missed signals** have separate file pickers.
 3. Review the cost breakdown, search the trade history, and explore the stress tests. To keep a copy, print the report to PDF.
 
 Prefer a local server? Run `python -m http.server 8080 --bind 127.0.0.1` from the project directory and open [localhost:8080](http://127.0.0.1:8080/).
 
-**Privacy.** TradeLens reads each CSV locally and never uploads it. Refresh or select **Clear & reset** to discard all imported reports and labels. The hosted demo makes ordinary page requests to GitHub Pages. For a fully offline session, use the extracted files. A saved PDF can include labels, amounts and trade details.
+**Privacy.** TradeLens reads each CSV locally and never uploads it. **Clear & reset** removes standard reports and labels. Refreshing clears the in-memory session. Downloaded files remain on disk. The hosted demo makes ordinary page requests to GitHub Pages. For a fully offline session, use the extracted files. A saved PDF can include labels, amounts and trade details.
 
 ## Import an exchange export
 
@@ -93,8 +119,9 @@ Use a UTF-8 file up to 10 MiB, comma separators and plain decimal numbers. All c
 | [Individual fills](examples/fills.csv) | `time,symbol,side,price,qty` | A `Buy` or `Sell` execution. Use a positive price and positive quantity in base units. |
 
 - `time` accepts ISO 8601 timestamps, `YYYY-MM-DD HH:mm:ss`, dates, or Unix seconds (10 digits) and milliseconds (13 digits). Times without an offset use UTC. Equal timestamps keep file order.
-- `fee`, `funding`, and `id` are optional columns. If included, fill them on every row. Fees are nonnegative costs. Funding is positive when received and negative when paid. Omitted costs default to zero. Count each payment once.
-- With `id`, identical repeats for the same symbol and ID count once. Conflicts stop the import. Use a unique fill ID for each execution, including partial fills.
+- In standard reports, `fee`, `funding`, and `id` are optional columns. If included, fill them on every row. Fees are nonnegative costs. Funding is positive when received and negative when paid. Omitted costs default to zero. Count each payment once.
+- For hourly outage tests, supply `entryTime` on every closed trade, no later than `time`. Complete fills supply the first entry time automatically. Windows include their start and exclude their end. Only windows ending by the last recorded entry within the selected close dates are included.
+- In standard reports with `id`, identical repeats for the same symbol and ID count once. Conflicts stop the import. Use a unique fill ID for each execution, including partial fills.
 - Fills assume a single net position per symbol and linear P&L. Each symbol must start and finish flat. Split a reversal into a close followed by a new entry. Convert contract counts and fees to the required units first.
 
 **Check the math.** Import [fills.csv](examples/fills.csv). One BTC entry and two partial exits form a single trade. The ETH short adds a second. Across all five fills, net P&L is **75.00 gross − 21.77 fees − 0.90 funding paid = 52.33**.
@@ -102,12 +129,12 @@ Use a UTF-8 file up to 10 MiB, comma separators and plain decimal numbers. All c
 ## Read the results
 
 - **Win rate** counts profitable closed trades after costs, including break-even trades in the denominator. **Expectancy** is average net P&L per closed trade.
-- **Drawdown** measures decline from the highest realized balance so far, starting with the opening balance. Losses while positions are open can be larger.
+- **Drawdown** measures decline from the highest realized balance so far, starting with the opening balance. The overview and report comparison use every close. Drawdown offset uses UTC day-end balances and reports changes between window endpoints in percentage points of each report’s opening balance over the shared dates. Losses while positions are open can be larger.
 - **Dates** use UTC and count back from the last close in the file. The selected period starts with the balance after earlier trades. Deposits and withdrawals are excluded.
 - **Fees doubled** subtracts one more copy of the recorded fees while leaving all other cash flows unchanged.
 - **Without the top 5 winners** removes up to five of the largest net wins while holding all other trades fixed.
 
-**Export PDF** opens the print dialog for the current view. The overview includes the five most recent trades. Trade history prints the current page of results.
+Where available, **Export PDF** opens the print dialog for the current view. The overview includes the five most recent trades. Trade history prints the current page of results.
 
 ### How the stress test works
 

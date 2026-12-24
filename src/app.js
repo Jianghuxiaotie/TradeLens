@@ -7,7 +7,13 @@
   let zh = query.has('lang') ? query.get('lang') === 'zh' : navigator.language.startsWith('zh');
   const t = (en, cn) => zh ? cn : en;
   const reports = globalThis.TradeReports.create(demo);
-  const views = ['overview','lab','calendar','stress','compare','trades'];
+  const studies = {
+    replay:['Decision replay','决策重演','replay'], outage:['Outage impact','停机压力','outage'],
+    missed:['Missed signals','漏单核对','search'], watch:['Strategy watch','失效观察','stress'],
+    rescue:['Drawdown offset','策略互救','rescue'], forward:['Forward test','前瞻盲验','lock']
+  };
+  const views = ['overview','lab','calendar','stress','compare','trades',...Object.keys(studies)];
+  const independent = () => page==='forward' || page==='missed';
   let page = views.includes(query.get('view')) ? query.get('view') : 'overview';
   let source = reports.active.data, initial = reports.active.initial, days = 0, dd = false, group = 'symbol';
   const lab = globalThis.TradeLab;
@@ -43,16 +49,29 @@
       ['stress',t('Stress test','压力测试')],['compare',t('Compare','对比')],['trades',t('Trades','明细')]];
     const upload = t('Import CSV','导入 CSV');
     $('header').querySelector('nav').innerHTML = pages.map(([id,label]) =>
-      `<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id,17)}${label}</button>`).join('');
+      `<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(id,17)}${label}</button>`).join('') +
+      `<button class="research" data-page="replay" ${studies[page]?'aria-current="page"':''}>${icon('research',17)}${t('Research','研究室')}</button>`;
     $('header').querySelector('.actions').innerHTML = `
         <button id="language" aria-label="${t('切换到中文','Switch to English')}">${icon('language')}${t('中文','EN')}</button>
         <a class="github" href="https://github.com/Jianghuxiaotie/TradeLens" target="_blank" rel="noreferrer" aria-label="GitHub">${icon('github',21)}</a>
-        <button class="btn primary" id="import">${icon('upload',17)}${upload}</button>
+        ${independent()?'':`<button class="btn primary" id="import">${icon('upload',17)}${upload}</button>`}
       `;
     $('footer').innerHTML = `<span>${icon('lock',14)}${t('CSV analysis runs locally in your browser','CSV 仅在本地浏览器中分析')}</span>
       <span>TradeLens <b>·</b> UTC <b>·</b> ${t('Amounts in USD equivalents','金额按美元等值显示')}</span>`;
   }
+  function researchBar() {
+    if (!studies[page]) return '';
+    const items=Object.entries(studies).map(([id,[en,cn,name]])=>
+      `<button data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(name,16)}${t(en,cn)}</button>`);
+    return `<div class="study-tabs" role="group" aria-label="${t('Research','研究室')}">${items.join('')}</div>`;
+  }
   function title() {
+    const study=studies[page];
+    if (independent()) {
+      return `<div class="heading"><h1>${t(...study)}</h1>${page==='missed'?
+        `<button class="btn" id="export">${icon('download',16)}${t('Export PDF','导出 PDF')}</button>`:''}</div>`;
+    }
+    const multi=page==='compare'||page==='rescue';
     const first = trades[0].time, last = trades.at(-1).time;
     const label = shortDate(first, date(first).slice(0,4) !== date(last).slice(0,4) || zh) + ' – ' + shortDate(last, true);
     const range = t('Date range','日期范围');
@@ -60,17 +79,17 @@
       calendar:t('Trading calendar','盈亏日历'),stress:t('Stress test','压力测试'),compare:t('Compare reports','账户与策略对比')};
     const {active} = reports;
     const list = reports.list();
-    const picker = page==='compare' || (active.demo && active.id===0) ? '' :
+    const picker = multi || (active.demo && active.id===0) ? '' :
       select('report-id',list.map(r=>[r.id,escapeHTML(r.account+' · '+r.strategy)]),active.id,t('Active report','当前报告'));
-    return `<div class="heading"><div class="heading-main"><h1>${titles[page]}</h1>
+    return `<div class="heading"><div class="heading-main"><h1>${study?t(...study):titles[page]}</h1>
       ${active.demo ? `<span class="pill">${dot('#7458ec')}${t('Demo data','模拟数据')}</span>` :
         `<button class="pill local" id="reset">${icon('refresh',13)}${t('Clear & reset','清空并恢复演示')}</button>`}${picker}</div>
       <div class="controls">
-        ${page==='compare'?'':`<label class="btn range">${icon('date',16)}${label}${icon('down',15)}
+        ${multi?'':`<label class="btn range">${icon('date',16)}${label}${icon('down',15)}
           <select id="range" aria-label="${range}">${options([[0,t('All dates','全部日期')],[180,t('Last 180 days','最近 180 天')],[90,t('Last 90 days','最近 90 天')],[30,t('Last 30 days','最近 30 天')],[7,t('Last 7 days','最近 7 天')]],days)}</select>
         </label>`}
         <button class="btn" id="export">${icon('download',16)}${t('Export PDF','导出 PDF')}</button>
-      </div></div>${page==='compare'?'':importSummary(source)}`;
+      </div></div>${multi?'':importSummary(source)}`;
   }
 
   function importSummary(data) {
@@ -212,7 +231,8 @@
     ];
     $('modal').innerHTML = `<div class="panel-title"><h2 id="modalTitle">${t('Import CSV','导入 CSV')}</h2>
       <button id="close" aria-label="${t('Close','关闭')}">${icon('close',21)}</button></div>
-      <p>${icon('lock',15)} ${t('Your file stays in this browser. Refresh to clear it.','文件仅在本地浏览器中读取，刷新即可清除。')}</p>
+      <p>${icon('lock',15)} ${t('Local only. Preview reveals P&L.','文件留在本地。普通预览会显示盈亏。')}
+        <button class="link" id="blind-link">${t('Use blind import','改用前瞻盲验')} ${icon('arrow',14)}</button></p>
       <div class="report-fields">
         <label class="field">${t('Account label','账户别名')}<input id="account-label" autocomplete="off" maxlength="32" placeholder="${t('Optional','选填')}"></label>
         <label class="field">${t('Strategy label','策略别名')}<input id="strategy-label" autocomplete="off" maxlength="32" placeholder="${t('Optional','选填')}"></label>
@@ -257,7 +277,8 @@
         const raw = await Promise.all(files.map(item => item.arrayBuffer()));
         if (!box.open || !analyze.isConnected || request !== current) return;
         const [input,extra] = raw.map(bytes => new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-        const data = TradeCSV.parse(input,t('en','zh'),extra);
+        const data = TradeCSV.parse(input,t('en','zh'),extra,{timing:true});
+        if (!allowPreview(data.trades)) return;
         const net = data.trades.reduce((sum,trade)=>sum+trade.net,0);
         const generic = t('Generic CSV · Missing fee and funding columns count as zero.','通用 CSV · 缺少手续费或资金费列时按零计算。');
         preview.innerHTML = (importSummary(data) || `<p>${generic}</p>`) +
@@ -277,6 +298,7 @@
     drop.ondragleave = () => drop.classList.remove('over');
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); choose(e.dataTransfer.files); };
     $('close').onclick = () => box.close();
+    $('blind-link').onclick = () => { box.close();page='forward';render();window.scrollTo(0,0); };
     box.onclose = () => { if (!box.open) box.replaceChildren(); };
     analyze.onclick = () => {
       if (!selected || !balance.reportValidity()) return;
@@ -358,18 +380,40 @@
     stats = TradeMetrics.summarize(trades,opening);
     lastRange = {source, days, initial};
   }
+  function allowPreview(rows) {
+    const forward=globalThis.TradeForward;
+    if (forward.needsWarning(rows) && !window.confirm(t(
+      'This preview could reveal results in your open forward test. Continue and mark possible exposure?',
+      '预览可能提前揭晓前瞻验证期的盈亏。确认继续并标记为可能已查看？'))) return false;
+    forward.noteViewed(rows);
+    return true;
+  }
   function render() {
     hide();
     document.documentElement.lang = t('en','zh-CN');
     document.title = t('TradeLens · Strategy fragility','TradeLens · 策略脆弱性分析');
     header();
-    calculate();
-    $('report').innerHTML = title() + (page==='overview' ? overview() : page==='trades' ? history() :
-      page==='stress' ? stress() : `<div id="${page}"></div>`);
     const formatters = {t,zh,icon,signed,full};
-    const report = {...formatters,trades,beforeFunding:source.fundingMissing,netOnly:source.netOnly};
+    if (independent()) {
+      drawPage=null;
+      $('notice').hidden=true;
+      $('report').innerHTML=researchBar()+title()+`<div id="${page}"></div>`;
+      const module=page==='forward'?globalThis.TradeForward:globalThis.TradeMissed;
+      module.mount($(page),{...formatters,allowPreview});
+      return;
+    }
+    calculate();
+    $('report').innerHTML = researchBar()+title() + (page==='overview' ? overview() : page==='trades' ? history() :
+      page==='stress' ? stress() : `<div id="${page}"></div>`);
+    const report = {...formatters,trades,opening,demo:reports.active.demo,beforeFunding:source.fundingMissing,netOnly:source.netOnly};
     drawPage = page === 'lab' ? lab.mount($('lab'),{...report,demo:reports.active.demo,sideName,modal:$('modal')}) : null;
     if (page==='calendar') globalThis.TradeCalendar.mount($('calendar'),report);
+    if (page==='replay') globalThis.TradeReplay.mount($('replay'),report);
+    if (page==='outage') globalThis.TradeWindows.outage($('outage'),report);
+    if (page==='watch') globalThis.TradeWindows.watch($('watch'),report);
+    if (page==='rescue') globalThis.TradeRescue.mount($('rescue'),{
+      ...formatters,datasets:reports.list(),activeId:reports.active.id,onAdd:importDialog
+    });
     if (page==='compare') globalThis.TradeCompare.mount($('compare'),{
       ...formatters,datasets:reports.list(),activeId:reports.active.id,onAdd:importDialog,
       onActivate(id) { reports.activate(id); page='overview'; load(); },
@@ -402,7 +446,7 @@
       zh = !zh;
       render();
     } else if (button.id==='import') importDialog();
-    else if (button.id==='reset') { reports.restore(); globalThis.TradeRisk.reset(); load(); }
+    else if (button.id==='reset') { reports.restore(); globalThis.TradeRisk.reset(); globalThis.TradeMissed.reset(); load(); }
     else if (button.id==='export') { hide(); window.print(); }
     else if (button.id==='prev' || button.id==='next') {
       offset += button.id==='prev' ? -15 : 15;

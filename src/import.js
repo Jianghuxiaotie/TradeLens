@@ -12,6 +12,7 @@
     fee: ['fees', 'commission', 'tradingfee', '手续费', '佣金', '交易手续费'],
     funding: ['fundingfee', 'fundingpnl', '资金费', '资金费用'],
     id: ['tradeid', 'fillid', '成交编号', '成交id', '交易id'],
+    entryTime: ['entrytime', 'entrydate', 'opentime', 'opendate', '开仓时间', '开仓日期', '入场时间'],
   };
   const names = new Map();
   for (const [key, values] of Object.entries(aliases)) {
@@ -93,12 +94,13 @@
     return value.startsWith('-') ? -magnitude : magnitude;
   }
 
-  function trade({ time, symbol, side, gross, fee, funding }) {
+  function trade({ time, symbol, side, gross, fee, funding, id = null, entryTime = null }) {
     return { time, symbol, side, gross: cash(gross), fee: cash(fee),
-      funding: cash(funding), net: cash(gross - fee + funding) };
+      funding: cash(funding), net: cash(gross - fee + funding),
+      ...(id === null ? {} : {id}), ...(entryTime === null ? {} : {entryTime}) };
   }
 
-  function closeRounds(rows, fail) {
+  function closeRounds(rows, fail, timing) {
     const positions = new Map();
     const trades = [];
     for (const fill of rows) {
@@ -138,7 +140,7 @@
           fail(line, 'Realized profit mismatch. Check the export range and position mode.',
             '重算盈亏与交易所已实现盈亏不符。请检查导出区间及持仓模式。');
         }
-        trades.push(trade({ ...position, time }));
+        trades.push(trade({ ...position, time, entryTime: timing ? position.opened : null }));
         positions.delete(symbol);
       } else {
         positions.set(symbol, position);
@@ -177,7 +179,7 @@
     const matches = adapters.filter(([, adapter]) => adapter?.matches(header.fields));
     if (!matches.length) {
       const { index, format } = columns(header, fail);
-      return { format, rows: standardRows(csv, index), metadata: {} };
+      return { format, rows: standardRows(csv, index), metadata: {}, index };
     }
     if (matches.length > 1) {
       fail(header.line, 'Ambiguous exchange format. Use a single export.', '交易所格式冲突，请使用单一来源的导出文件。');
@@ -225,10 +227,14 @@
     return { entries: unique.values(), count: unique.size, duplicates: parsed.length - unique.size };
   }
 
-  function parse(text, lang = 'en', secondText) {
-    function fail(line, en, zh) {
+  function errorAt(lang) {
+    return (line, en, zh) => {
       throw new Error(lang === 'zh' ? '第 ' + line + ' 行 · ' + zh : 'Line ' + line + ' · ' + en);
-    }
+    };
+  }
+
+  function parse(text, lang = 'en', secondText, {audit=false,timing=false} = {}) {
+    const fail = errorAt(lang);
     let main = read(text, fail);
     let extra = secondText === undefined ? null : read(secondText, fail);
     if (main.income) [main, extra] = [extra, main];
@@ -237,8 +243,9 @@
         '请选择一个 CSV，或同时选择币安成交历史和资金流水。');
     }
     const { header, csv } = main;
-    const { rows: normalized, format, metadata } = layout(header, csv, fail);
+    const { rows: normalized, format, metadata, index } = layout(header, csv, fail);
     const fills = format === 'fills';
+    if (audit && (!index || fills)) fail(header.line, 'Audit mode requires a generic closed-trade CSV.', '盲验模式只接受通用已平仓交易 CSV。');
     const rows = [], seen = new Map();
     let duplicates = 0;
     for (const input of normalized) {
@@ -253,6 +260,10 @@
       }
       const time = timestamp(input.time);
       if (!Number.isFinite(time)) fail(line, 'Invalid date or time.', '日期或时间无效。');
+      const entryTime = (audit || timing) && input.entryTime ? timestamp(input.entryTime) : null;
+      if (entryTime !== null && (!Number.isFinite(entryTime) || entryTime > time)) {
+        fail(line, 'Invalid entry time or entry after close.', '开仓时间无效或晚于平仓。');
+      }
       const symbol = input.symbol.toUpperCase();
       if (!/^[A-Z0-9][A-Z0-9._:/-]{0,47}$/.test(symbol)) fail(line, 'Invalid symbol.', '合约名称无效。');
       const direction = input.side.toLowerCase();
@@ -275,7 +286,8 @@
         }
         seen.set(key, record);
       }
-      const row = { line, time, symbol, side, fee: amount('fee') * unit, funding: amount('funding') * unit };
+      const id = audit ? input.id ?? null : null;
+      const row = { line, time, symbol, side, id, entryTime, fee: amount('fee') * unit, funding: amount('funding') * unit };
       if (input.closingFee !== undefined) row.fee += amount('closingFee') * unit;
       if (fills) {
         const reportedGross = input.reportedGross === undefined ? undefined : amount('reportedGross') * unit;
@@ -300,8 +312,30 @@
     }
     if (metadata.notes) metadata.warnings = metadata.notes.map(pair => pair[lang === 'zh' ? 1 : 0]);
     rows.sort((a, b) => a.time - b.time);
-    return { trades: fills ? closeRounds(rows, fail) : rows.map(trade), format, duplicates, ...metadata };
+    const trades = fills ? closeRounds(rows, fail, timing) : rows.map(trade);
+    if (audit) {
+      for (const [i,row] of trades.entries()) {
+        const {gross,fee,funding} = rows[i];
+        // Generic audit amounts have 18 decimal places. Keep exact net units for settlement.
+        row.netUnits = String((gross - fee + funding) / unit);
+        row.id ??= null;
+        row.entryTime ??= null;
+      }
+      metadata.audit = {
+        hasFee: index.has('fee'), hasFunding: index.has('funding'),
+        hasId: index.has('id'), hasEntry: index.has('entryTime'),
+      };
+    }
+    return { trades, format, duplicates, ...metadata };
   }
 
-  globalThis.TradeCSV = { parse };
+  function columnsOf(text, lang = 'en') {
+    const fail = errorAt(lang);
+    const recordsOnly = records(text,fail);
+    const header = recordsOnly.next().value?.fields;
+    if (!header) fail(1,'Empty CSV.','CSV 为空。');
+    return { header, rows: Array.from(checkedRecords(recordsOnly,header.length,fail)) };
+  }
+
+  globalThis.TradeCSV = { parse, timestamp, columnsOf };
 })();

@@ -1,5 +1,9 @@
 (() => {
   const paths = {
+    research:'<path d="M8 3h8M10 3v6l-6 10a1.4 1.4 0 0 0 1.3 2h13.4a1.4 1.4 0 0 0 1.3-2L14 9V3M8 14h8"/><circle cx="12" cy="17.5" r=".7"/>',
+    replay:'<path d="M4 4v5h5M4 9a9 9 0 1 1-.2 5"/><path d="m11 9 5 3-5 3z"/>',
+    outage:'<rect x="4" y="4" width="5" height="16" rx="1.5"/><rect x="15" y="4" width="5" height="16" rx="1.5"/>',
+    rescue:'<path d="M4 5l8-3 8 3v6q0 7-8 11-8-4-8-11zM8 12h8M12 8v8"/>',
     overview: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
     trades: '<path d="M4 7h16l-4-4M20 17H4l4 4M20 7l-4 4M4 17l4-4"/>',
     stress: '<path d="M2 12h5l3-9 4 18 3-9h5"/>',

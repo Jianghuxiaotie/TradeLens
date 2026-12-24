@@ -1,0 +1,92 @@
+.rp-head,.rp-tabs,.rp-rule,.rp-hint,.rp-equation,.rp-tools,.rp-picker,.rp-cycle,.rp-row {
+  display:flex;align-items:center;gap:10px
+}
+.rp-head,.rp-tools,.rp-row {justify-content:space-between;flex-wrap:wrap}
+.rp-tabs {background:#eaecf5;padding:4px;border-radius:11px;gap:3px}
+.rp-tabs button {font-size:13px;color:#586481;font-weight:560;border-radius:8px;padding:8px 16px}
+.rp-tabs [aria-pressed=true] {color:var(--purple);background:white;box-shadow:0 1px 3px #10142512}
+.rp-rule,.rp-hint,#replay p {font-size:13px;color:#606d88;line-height:1.65}
+.rp-rule select {font-weight:650;color:var(--purple);font-size:14px}
+.rp-hint {margin:12px 0}
+#replay .rp-warning {background:#fff3d9;color:#684d15;margin:10px 0;border-radius:8px;padding:10px 14px}
+.rp-hero {background:radial-gradient(ellipse at 85% -35%,#464385,transparent 62%),linear-gradient(120deg,#1b2342,#131933);padding:23px 28px 19px;color:#f9f9ff;border-radius:17px}
+.rp-hero h2 {font-size:21px;overflow-wrap:anywhere}
+#replay .rp-hero p {color:#c4ceec}
+.rp-equation {padding:17px 0;margin-bottom:12px;border-bottom:1px solid #ffffff26;gap:22px}
+.rp-equation>div {flex:1;min-width:0}
+.rp-equation span {font-size:13px;color:#c4ceec}
+.rp-equation b {font-size:clamp(20px,2.6vw,32px);font-weight:650;display:block;letter-spacing:-.8px;overflow-wrap:anywhere}
+.rp-equation .pos {color:#58e5c4}
+.rp-equation .neg {color:#ff9cae}
+.rp-equation i {font-style:normal;font-size:25px;color:#b5c0e1;margin-right:15px}
+#replay .panel {margin-top:var(--gap)}
+#replay .rp-note,.rp-method p {margin-top:12px}
+.rp-row {color:#54617e;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.rp-row b {overflow-wrap:anywhere;font-weight:630}
+.rp-pair {display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.rp-tools>div {min-width:0}
+.rp-picker {flex-wrap:wrap;gap:8px}
+.rp-cycle {gap:4px}
+.rp-picker .btn {height:32px;padding:0 11px;font-size:12px}
+.rp-cycle .btn {font-size:18px}
+#replay-choice {width:84px;height:32px;border-radius:8px;border:1px solid #dfe3ed;padding:0 8px;font-size:13px}
+.rp-trace {border-radius:10px;background:#f3f2ff;color:#494879;padding:11px 14px;font-size:13px;line-height:1.65;margin:14px 0}
+#replay .scroll {margin-top:12px}
+#replay th,#replay td {padding:10px;text-align:right}
+#replay th:first-child,#replay td:first-child {text-align:left}
+#replay .rp-ledger :is(th,td):nth-child(2) {text-align:left}
+#replay td small {margin-left:12px}
+#replay .pagination {padding:10px 0 0}
+#replay .pagination button {height:32px}
+.rp-focus td {background:#f0ecff;color:#5442ba}
+.rp-change td {background:#fafaff}
+.rp-badge {border-radius:6px;background:#e9edf5;color:#606981;padding:4px 9px;font-size:12px}
+.rp-take {background:#e1f7f0;color:#166a5e}
+.rp-miss {background:#e2dafa;color:#593eb7}
+.rp-method summary {cursor:pointer;font-size:13px;font-weight:600;color:#4c5470}
+@media screen and (max-width:800px){
+  .rp-tabs,.rp-rule {width:100%}
+  .rp-tabs button {flex:1;padding:7px 2px;font-size:12px}
+  .rp-rule {gap:6px}
+  .rp-hint,.rp-picker,.rp-trace,.rp-row,#replay p {font-size:12px}
+  .rp-hero {padding:16px}
+  .rp-hero h2 {font-size:17px}
+  .rp-equation {gap:10px}
+  .rp-equation span {font-size:12px}
+  .rp-equation i {margin-right:0;font-size:18px}
+  .rp-pair {display:block}
+  #replay th,#replay td {padding:8px 6px;font-size:12px}
+  #replay .scroll {margin-inline:-7px}
+  .rp-trace {padding:9px}
+}
+@media screen and (max-width:590px){
+  .rp-equation {display:block;padding:7px 0}
+  .rp-equation>div {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 0}
+  .rp-equation b {text-align:right;font-size:18px}
+  .rp-equation i {display:none}
+  #replay td small {display:none}
+  #replay .rp-ledger :is(th,td):nth-child(2) {display:none}
+  .rp-badge {font-size:11px;padding:3px 5px}
+  #replay :is(td,th) {padding:8px 5px;font-size:11px}
+  .rp-rule {font-size:12px}
+}
+@media print {
+  .rp-picker,.rp-method,.rp-tabs button[aria-pressed=false],.rp-rule svg {display:none}
+  .rp-rule select {height:auto;padding:1px 6px}
+  .rp-head,.rp-hint {margin:5px 0}
+  .rp-tabs,.rp-tabs button {padding:2px 5px}
+  .rp-hero {padding:12px 18px;break-inside:avoid}
+  .rp-hero h2 {font-size:16px}
+  .rp-equation {padding:6px 0;margin-bottom:5px}
+  .rp-equation b {font-size:18px}
+  .rp-equation i {font-size:16px;margin:0}
+  .rp-hint,.rp-trace,.rp-equation span,.rp-row,#replay p {font-size:10px}
+  .rp-row {padding:6px 0}
+  .rp-trace {margin:7px 0;padding:5px 8px}
+  #replay :is(td,th) {padding:6px 3px;font-size:10px}
+  #replay td small {font-size:10px;margin-left:6px}
+  .rp-badge {font-size:10px;padding:3px 5px}
+  #replay .scroll {margin-top:5px}
+  #replay table {white-space:normal;overflow-wrap:anywhere}
+  #replay .rp-note {margin-top:5px}
+}

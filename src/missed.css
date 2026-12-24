@@ -1,0 +1,67 @@
+#missed .miss-tools,.miss-file,.miss-cap,.miss-tools small {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#missed .miss-tools+.miss-tools {margin-top:14px;font-size:12px;gap:12px}
+.miss-import {padding:17px var(--pad)}
+.miss-import .link,.miss-import small {margin-right:auto}
+.miss-import .link {margin:0 0 0 auto}
+.miss-import a {color:var(--purple);font-weight:550}
+.miss-file {position:relative;overflow:hidden;cursor:pointer}
+.miss-file:focus-within {outline:2px solid var(--purple)}
+.miss-file input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#missed details {margin-top:10px;color:var(--muted);font-size:12px}
+#missed summary {cursor:pointer;color:var(--purple)}
+#missed code {overflow-wrap:anywhere}
+#missed p {font-size:13px;line-height:1.65;color:#5a6680;margin:8px 0 0}
+#missed #miss-error {color:var(--red);overflow-wrap:anywhere}
+.miss-cols,.miss-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--gap)}
+.miss-cols,.miss-summary,.miss-ledger {margin-top:var(--gap)}
+.miss-hero {background:radial-gradient(ellipse at 80% -30%,#473d89,transparent 67%),linear-gradient(115deg,#151d3a,#10172e);padding:26px 29px;border-radius:16px;color:white;display:flex;flex-direction:column;justify-content:center}
+.miss-cap {color:#cec9fd;font-size:13px;font-weight:560}
+.miss-hero strong {display:block;font-size:clamp(28px,3.5vw,49px);font-weight:660;letter-spacing:-1.3px;color:#ffcc89;margin-top:13px;overflow-wrap:anywhere}
+#missed .miss-hero h2 {font-size:19px;line-height:1.35}
+#missed .miss-hero p {color:#c4cbe4;margin-top:16px}
+.miss-bar {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(80px,.6fr);gap:9px;align-items:center;margin:17px 0;font-size:13px}
+.miss-bar b {text-align:right;overflow-wrap:anywhere}
+.miss-bar div {height:10px;border-radius:4px;background:#f1f1fa}
+.miss-bar i {display:block;height:100%;border-radius:4px;background:#9e91f3}
+.miss-bar:first-of-type i {background:var(--purple)}
+.miss-bar i.down {background:var(--red)}
+.miss-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.miss-grid b {display:block;font-size:22px;overflow-wrap:anywhere}
+.miss-summary .miss-grid {border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:12px}
+.miss-status {padding:4px 8px;border-radius:6px;background:#eef0f7;color:#505a74;font-size:12px}
+.miss-status.filled {background:#e2f9f1;color:#047452}
+.miss-status.missed {background:#fff0df;color:#964c07}
+.miss-ledger td:first-child {max-width:170px;overflow-wrap:anywhere;white-space:normal}
+@media screen and (max-width:900px) {
+  .miss-cols {grid-template-columns:minmax(0,1fr)}
+  .miss-hero {padding:20px}
+  .miss-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .miss-import .link {margin:0}
+}
+@media screen and (max-width:520px) {
+  #missed .miss-tools:first-child {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .miss-import .btn {font-size:11px;padding-inline:4px}
+  .miss-file svg {display:none}
+  .miss-import .btn span {white-space:normal;text-align:center}
+  .miss-tools small {display:block}
+  .miss-tools small svg {display:none}
+  .miss-grid b {font-size:18px}
+  .miss-bar {grid-template-columns:minmax(0,1fr) minmax(74px,.6fr);font-size:12px;gap:5px}
+  .miss-bar div {grid-column:1/-1;grid-row:2;height:7px}
+  .miss-ledger .panel-title {flex-wrap:wrap}
+  #missed .miss-hero h2 {font-size:17px}
+}
+@media print {
+  .miss-import {display:none}
+  .miss-hero {padding:13px;break-inside:avoid}
+  .miss-hero strong {font-size:24px}
+  #missed .miss-hero h2 {font-size:14px}
+  #missed p,.miss-cap,.miss-bar,.miss-status,.miss-grid small {font-size:10px}
+  .miss-bar {margin:8px 0}
+  .miss-grid b {font-size:15px}
+  .miss-ledger table {table-layout:fixed;min-width:0}
+  .miss-ledger td,.miss-ledger th,.miss-status {padding:5px 3px;font-size:10px;white-space:normal;overflow-wrap:anywhere}
+  .miss-ledger td:nth-child(2),.miss-ledger th:nth-child(2) {width:100px}
+  .miss-ledger td:nth-child(6),.miss-ledger th:nth-child(6) {width:110px}
+  .miss-ledger .pagination {padding:5px 10px}
+}
